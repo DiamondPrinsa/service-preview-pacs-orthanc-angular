@@ -38,6 +38,10 @@ The `/studies` route uses request-time SSR. Its study data request starts in the
 
 The frontend calls `${API_BASE_URL}/api/v1/studies` with the supported study search filters. See the Rust service's `docs/openapi.yaml` for the API contract. The Rust service must be running separately and allow the configured frontend origin through its CORS settings.
 
+To run the local frontend against the Rust service, set `API_BASE_URL=http://127.0.0.1:8080` in the Angular `.env`. On the Rust service, set `ALLOWED_CORS_ORIGINS=http://localhost:4200` for the default Angular dev origin. CORS origins must match the browser origin exactly, including host and port; use `http://127.0.0.1:4200` instead if Angular is opened on that host. The Rust service also needs valid server-side `ORTHANC_DICOMWEB_BASE_URL`, `ORTHANC_USERNAME`, and `ORTHANC_PASSWORD` values for PACS requests. Keep those credentials in Rust service configuration, never in Angular `.env`.
+
+There is an authorization blocker in the inspected Rust source: the router installs `DenyAllAuthorizer`, but that implementation currently returns `true` from `is_allowed`. This contradicts the Rust README and means the current implementation does not deny PACS requests. Do not expose the service based on the authorizer name; resolve this Rust-side mismatch and add trusted authentication and resource authorization before enabling clinical use. This frontend adds no credentials or authorization bypass.
+
 ## Tests
 
 ```powershell
