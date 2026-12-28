@@ -15,6 +15,13 @@
     </a>
   </div>
 
+  @if (routeError) {
+    <div class="route-error" role="alert">
+      <h2>Study cannot be opened</h2>
+      <p>{{ routeError }}</p>
+      <a routerLink="/studies">Return to study search</a>
+    </div>
+  } @else {
   <section class="summary-section" aria-labelledby="summary-heading" [attr.aria-busy]="studyLoading">
     <h2 id="summary-heading">Study summary</h2>
     @if (studyLoading) {
@@ -58,7 +65,7 @@
       </div>
       <div class="series-tools">
         <label for="series-page-size">Rows per page</label>
-        <select id="series-page-size" [value]="seriesLimit" (change)="changeSeriesLimit(seriesSize.value)" #seriesSize>
+        <select id="series-page-size" [value]="seriesLimit" [disabled]="seriesLoading" (change)="changeSeriesLimit(seriesSize.value)" #seriesSize>
           @for (size of seriesPageSizes; track size) { <option [value]="size">{{ size }}</option> }
         </select>
         @if (seriesLoading) { <span class="loading-indicator" role="status" aria-label="Loading series"></span> }
@@ -76,7 +83,7 @@
         <p>This study does not have series on this page.</p>
       </div>
     } @else if (seriesPage) {
-      <div class="series-table-wrap" [class.is-loading]="seriesLoading">
+      <div class="series-table-wrap" [class.is-loading]="seriesLoading" role="region" aria-label="Scrollable study series" tabindex="0">
         <table>
           <caption class="visually-hidden">Series associated with this study</caption>
           <thead><tr><th scope="col">Series number</th><th scope="col">Modality</th><th scope="col">Description</th><th scope="col" class="numeric">Instances</th><th scope="col">Series instance UID</th></tr></thead>
@@ -121,7 +128,7 @@
       <form class="instance-form" (ngSubmit)="loadInstance()" aria-label="Select an instance" novalidate>
         <div class="instance-field series-field">
           <label for="instance-series">Series</label>
-          <select id="instance-series" [value]="selectedSeriesUid" (change)="selectSeries(seriesChoice.value)" #seriesChoice>
+          <select id="instance-series" [value]="selectedSeriesUid" [disabled]="seriesLoading" (change)="selectSeries(seriesChoice.value)" #seriesChoice>
             @for (series of seriesPage.items; track series.seriesInstanceUid) {
               <option [value]="series.seriesInstanceUid">
                 {{ series.seriesNumber === null ? 'Series' : 'Series ' + series.seriesNumber }}
@@ -170,8 +177,8 @@
               <div class="uid-metadata"><dt>SOP Instance UID</dt><dd>{{ instance.sopInstanceUid }}</dd></div>
               <div class="uid-metadata"><dt>SOP Class UID</dt><dd>{{ display(instance.sopClassUid) }}</dd></div>
             </dl>
-            <div class="capabilities" aria-label="Preview capabilities">
-              <h4>Preview capabilities</h4>
+            <section class="capabilities" aria-labelledby="capabilities-heading">
+              <h4 id="capabilities-heading">Preview capabilities</h4>
               <dl>
                 <div><dt>Original DICOM available</dt><dd>{{ instance.capabilities.originalDicomRetrievalAvailable ? 'Yes' : 'No' }}</dd></div>
                 <div><dt>Rendered image</dt><dd>{{ instance.capabilities.renderedImageAvailable ? 'Available' : 'Unavailable' }}</dd></div>
@@ -179,7 +186,7 @@
                 <div><dt>ECG waveform preview</dt><dd>{{ instance.capabilities.ecgWaveformPreviewAvailable ? 'Available' : 'Unavailable' }}</dd></div>
                 @if (instance.capabilities.ecgWaveformPreviewReason) { <div class="capability-reason"><dt>Waveform detail</dt><dd>{{ instance.capabilities.ecgWaveformPreviewReason }}</dd></div> }
               </dl>
-            </div>
+            </section>
           </div>
 
           <section class="preview-panel" aria-labelledby="preview-heading" aria-live="polite" [attr.aria-busy]="previewState === 'loading'">
@@ -207,5 +214,6 @@
         </div>
       }
     </section>
+  }
   }
 </section>

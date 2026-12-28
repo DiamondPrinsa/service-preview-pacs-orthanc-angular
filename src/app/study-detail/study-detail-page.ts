@@ -28,6 +28,7 @@ export class StudyDetailPage implements OnInit, OnDestroy {
   private instanceRequest?: Subscription;
   private contentRequest?: Subscription;
   private objectUrl: string | null = null;
+  private seriesRequestedOffset = 0;
 
   protected studyUid = '';
   protected readonly seriesPageSizes = [25, 50, 100];
@@ -38,6 +39,7 @@ export class StudyDetailPage implements OnInit, OnDestroy {
   protected seriesLoading = false;
   protected studyError = '';
   protected seriesError = '';
+  protected routeError = '';
   protected selectedSeriesUid = '';
   protected instanceUid = '';
   protected instance: InstanceMetadata | null = null;
@@ -53,12 +55,25 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     this.routeRequest = this.route.paramMap.subscribe((params) => {
       this.studyUid = params.get('studyInstanceUid') ?? '';
+      this.summaryRequest?.unsubscribe();
+      this.seriesRequest?.unsubscribe();
       this.selectedSeriesUid = '';
       this.instanceUid = '';
       this.instanceError = '';
       this.instanceValidationError = '';
       this.clearInstancePreview();
+      this.study = null;
       this.seriesPage = null;
+      this.studyLoading = false;
+      this.seriesLoading = false;
+      this.studyError = '';
+      this.seriesError = '';
+      this.routeError = '';
+      if (!this.isValidUid(this.studyUid)) {
+        this.routeError = 'The study URL does not contain a valid DICOM Study Instance UID.';
+        this.changeDetector.markForCheck();
+        return;
+      }
       this.loadStudy();
       this.loadSeries(0);
     });
@@ -90,7 +105,7 @@ export class StudyDetailPage implements OnInit, OnDestroy {
   }
 
   protected retrySeries(): void {
-    this.loadSeries(this.seriesPage?.pagination.offset ?? 0);
+    this.loadSeries(this.seriesRequestedOffset);
   }
 
   protected changeSeriesLimit(value: string): void {
@@ -174,11 +189,13 @@ export class StudyDetailPage implements OnInit, OnDestroy {
 
   private loadSeries(offset: number): void {
     this.seriesRequest?.unsubscribe();
+    this.seriesRequestedOffset = offset;
     this.seriesError = '';
     this.seriesLoading = true;
     this.seriesRequest = this.studiesApi.getSeries(this.studyUid, this.seriesLimit, offset).subscribe({
       next: (page) => {
         this.seriesPage = page;
+        this.seriesRequestedOffset = page.pagination.offset;
         if (!page.items.some((item) => item.seriesInstanceUid === this.selectedSeriesUid)) {
           this.selectedSeriesUid = page.items[0]?.seriesInstanceUid ?? '';
           this.instanceUid = '';
