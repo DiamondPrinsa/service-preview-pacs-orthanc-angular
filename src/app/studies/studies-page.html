@@ -130,7 +130,12 @@
           <tbody>
             @for (study of page.items; track study.studyInstanceUid) {
               <tr>
-                <td class="date-cell">{{ formatDate(study.studyDate) }}</td>
+                <td class="date-cell">
+                  <a class="study-link" [routerLink]="['/studies', study.studyInstanceUid]"
+                    [attr.aria-label]="'View study from ' + formatDate(study.studyDate)">
+                    {{ formatDate(study.studyDate) }}
+                  </a>
+                </td>
                 <td>{{ display(study.accessionNumber) }}</td>
                 <td>
                   @if (study.modalitiesInStudy.length) {
