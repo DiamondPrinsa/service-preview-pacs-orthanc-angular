@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { StudiesApiService } from '../api/studies-api.service';
@@ -21,6 +21,7 @@ interface SearchForm {
 })
 export class StudiesPage implements OnInit, OnDestroy {
   private readonly studiesApi = inject(StudiesApiService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly platformId = inject(PLATFORM_ID);
   private activeRequest?: Subscription;
 
@@ -90,10 +91,12 @@ export class StudiesPage implements OnInit, OnDestroy {
       next: (page) => {
         this.page = page;
         this.loading = false;
+        this.changeDetector.markForCheck();
       },
       error: (error: Error) => {
         this.errorMessage = error.message;
         this.loading = false;
+        this.changeDetector.markForCheck();
       },
     });
   }
