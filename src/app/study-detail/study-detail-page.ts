@@ -1,24 +1,33 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { StudiesApiService } from '../api/studies-api.service';
-import { SeriesPage, StudySummary } from '../api/study.models';
+import { InstanceMetadata, SeriesPage, StudySummary } from '../api/study.models';
+
+type PreviewState = 'idle' | 'loading' | 'pdf' | 'jpeg' | 'unsupported' | 'error';
 
 @Component({
   selector: 'app-study-detail-page',
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   templateUrl: './study-detail-page.html',
   styleUrl: './study-detail-page.css',
 })
 export class StudyDetailPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly studiesApi = inject(StudiesApiService);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly platformId = inject(PLATFORM_ID);
   private routeRequest?: Subscription;
   private summaryRequest?: Subscription;
   private seriesRequest?: Subscription;
+  private instanceRequest?: Subscription;
+  private contentRequest?: Subscription;
+  private objectUrl: string | null = null;
 
   protected studyUid = '';
   protected readonly seriesPageSizes = [25, 50, 100];
@@ -29,11 +38,26 @@ export class StudyDetailPage implements OnInit, OnDestroy {
   protected seriesLoading = false;
   protected studyError = '';
   protected seriesError = '';
+  protected selectedSeriesUid = '';
+  protected instanceUid = '';
+  protected instance: InstanceMetadata | null = null;
+  protected instanceLoading = false;
+  protected instanceError = '';
+  protected instanceValidationError = '';
+  protected previewState: PreviewState = 'idle';
+  protected previewMessage = '';
+  protected previewObjectUrl: string | null = null;
+  protected safePdfUrl: SafeResourceUrl | null = null;
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
     this.routeRequest = this.route.paramMap.subscribe((params) => {
       this.studyUid = params.get('studyInstanceUid') ?? '';
+      this.selectedSeriesUid = '';
+      this.instanceUid = '';
+      this.instanceError = '';
+      this.instanceValidationError = '';
+      this.clearInstancePreview();
       this.seriesPage = null;
       this.loadStudy();
       this.loadSeries(0);
@@ -44,6 +68,9 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     this.routeRequest?.unsubscribe();
     this.summaryRequest?.unsubscribe();
     this.seriesRequest?.unsubscribe();
+    this.instanceRequest?.unsubscribe();
+    this.contentRequest?.unsubscribe();
+    this.revokePreviewUrl();
   }
 
   protected nextPage(): void {
@@ -71,6 +98,49 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     if (!this.seriesPageSizes.includes(limit)) return;
     this.seriesLimit = limit;
     this.loadSeries(0);
+  }
+
+  protected selectSeries(seriesInstanceUid: string): void {
+    this.selectedSeriesUid = seriesInstanceUid;
+    this.instanceUid = '';
+    this.instanceError = '';
+    this.instanceValidationError = '';
+    this.clearInstancePreview();
+  }
+
+  protected loadInstance(): void {
+    const uid = this.instanceUid.trim();
+    if (!this.selectedSeriesUid) {
+      this.instanceValidationError = 'Select a series first.';
+      return;
+    }
+    if (!this.isValidUid(uid)) {
+      this.instanceValidationError = 'Enter a valid SOP Instance UID.';
+      return;
+    }
+
+    this.instanceValidationError = '';
+    this.instanceError = '';
+    this.instanceRequest?.unsubscribe();
+    this.clearInstancePreview();
+    this.instance = null;
+    this.instanceLoading = true;
+    this.instanceRequest = this.studiesApi
+      .getInstanceMetadata(this.studyUid, this.selectedSeriesUid, uid)
+      .subscribe({
+        next: (metadata) => {
+          this.instance = metadata;
+          this.instanceLoading = false;
+          this.loadPreviewFor(metadata);
+          this.changeDetector.markForCheck();
+        },
+        error: (error: Error) => {
+          this.instanceError = error.message;
+          this.instanceLoading = false;
+          this.previewState = 'idle';
+          this.changeDetector.markForCheck();
+        },
+      });
   }
 
   protected formatDate(value: string | null): string {
@@ -109,6 +179,13 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     this.seriesRequest = this.studiesApi.getSeries(this.studyUid, this.seriesLimit, offset).subscribe({
       next: (page) => {
         this.seriesPage = page;
+        if (!page.items.some((item) => item.seriesInstanceUid === this.selectedSeriesUid)) {
+          this.selectedSeriesUid = page.items[0]?.seriesInstanceUid ?? '';
+          this.instanceUid = '';
+          this.instanceError = '';
+          this.instanceValidationError = '';
+          this.clearInstancePreview();
+        }
         this.seriesLoading = false;
         this.changeDetector.markForCheck();
       },
@@ -118,5 +195,106 @@ export class StudyDetailPage implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  private loadPreviewFor(metadata: InstanceMetadata): void {
+    const detectedType = metadata.capabilities.detectedType;
+    if (detectedType.toLowerCase().includes('ecg') && detectedType.toLowerCase().includes('waveform')) {
+      this.setUnsupported(metadata.capabilities.ecgWaveformPreviewReason
+        ?? 'ECG waveform preview is not supported.');
+      return;
+    }
+
+    const mayContainEncapsulatedContent = detectedType === 'Encapsulated PDF Storage'
+      || detectedType === 'Unknown SOP Class';
+    if (!mayContainEncapsulatedContent) {
+      this.setUnsupported(metadata.capabilities.renderedImageReason
+        ?? 'This DICOM instance does not have a browser preview.');
+      return;
+    }
+
+    this.previewState = 'loading';
+    this.previewMessage = 'Checking for supported encapsulated content…';
+    this.contentRequest = this.studiesApi
+      .getEncapsulatedContent(metadata.studyInstanceUid, metadata.seriesInstanceUid, metadata.sopInstanceUid)
+      .subscribe({
+        next: (response) => this.handleContentResponse(response, metadata),
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 415) {
+            this.setUnsupported('The service found no supported encapsulated PDF or JPEG content for this instance.');
+          } else if (error.status === 0) {
+            this.previewState = 'error';
+            this.previewMessage = 'Could not reach the PACS service while loading preview content.';
+          } else {
+            this.previewState = 'error';
+            this.previewMessage = `Preview content could not be loaded (HTTP ${error.status}).`;
+          }
+          this.changeDetector.markForCheck();
+        },
+      });
+  }
+
+  private handleContentResponse(response: HttpResponse<Blob>, metadata: InstanceMetadata): void {
+    if (response.status !== 200 || !response.body) {
+      this.previewState = 'error';
+      this.previewMessage = `The preview endpoint returned HTTP ${response.status} without content.`;
+      this.changeDetector.markForCheck();
+      return;
+    }
+
+    const contentType = (response.headers.get('Content-Type') ?? '').split(';', 1)[0].trim().toLowerCase();
+    if (contentType !== 'application/pdf' && contentType !== 'image/jpeg') {
+      this.setUnsupported(contentType
+        ? `Preview is unavailable for the returned content type “${contentType}”.`
+        : 'The preview response did not include a supported Content-Type.');
+      return;
+    }
+    if (response.body.size === 0) {
+      this.previewState = 'error';
+      this.previewMessage = 'The preview endpoint returned an empty file.';
+      this.changeDetector.markForCheck();
+      return;
+    }
+
+    this.revokePreviewUrl();
+    this.objectUrl = URL.createObjectURL(response.body);
+    if (contentType === 'application/pdf') {
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl);
+      this.previewState = 'pdf';
+      this.previewMessage = 'Encapsulated PDF preview';
+    } else {
+      this.previewObjectUrl = this.objectUrl;
+      this.previewState = 'jpeg';
+      this.previewMessage = 'Encapsulated JPEG preview';
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  private setUnsupported(message: string): void {
+    this.previewState = 'unsupported';
+    this.previewMessage = message;
+    this.changeDetector.markForCheck();
+  }
+
+  private clearInstancePreview(): void {
+    this.instanceRequest?.unsubscribe();
+    this.contentRequest?.unsubscribe();
+    this.instance = null;
+    this.instanceLoading = false;
+    this.previewState = 'idle';
+    this.previewMessage = '';
+    this.safePdfUrl = null;
+    this.previewObjectUrl = null;
+    this.revokePreviewUrl();
+  }
+
+  private revokePreviewUrl(): void {
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+    this.objectUrl = null;
+  }
+
+  private isValidUid(value: string): boolean {
+    if (!value || value.length > 64) return false;
+    return value.split('.').every((part) => /^\d+$/.test(part) && (part.length === 1 || !part.startsWith('0')));
   }
 }

@@ -107,4 +107,105 @@
       </nav>
     }
   </section>
+
+  @if (seriesPage && seriesPage.items.length > 0) {
+    <section class="instance-section" aria-labelledby="instance-heading">
+      <div class="instance-heading">
+        <div>
+          <h2 id="instance-heading">Instance preview</h2>
+          <p>Choose a series and enter its SOP Instance UID to load technical metadata.</p>
+        </div>
+        <span class="preview-scope">PDF and encapsulated JPEG only</span>
+      </div>
+
+      <form class="instance-form" (ngSubmit)="loadInstance()" aria-label="Select an instance" novalidate>
+        <div class="instance-field series-field">
+          <label for="instance-series">Series</label>
+          <select id="instance-series" [value]="selectedSeriesUid" (change)="selectSeries(seriesChoice.value)" #seriesChoice>
+            @for (series of seriesPage.items; track series.seriesInstanceUid) {
+              <option [value]="series.seriesInstanceUid">
+                {{ series.seriesNumber === null ? 'Series' : 'Series ' + series.seriesNumber }}
+                · {{ series.modality || 'Modality not provided' }}
+                · {{ series.seriesInstanceUid }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="instance-field uid-field">
+          <label for="sop-instance-uid">SOP Instance UID</label>
+          <input id="sop-instance-uid" name="instanceUid" type="text" maxlength="64" autocomplete="off"
+            placeholder="Enter numeric dotted UID" [(ngModel)]="instanceUid"
+            [attr.aria-invalid]="!!instanceValidationError"
+            [attr.aria-describedby]="instanceValidationError ? 'instance-uid-error' : 'instance-uid-help'" />
+          @if (instanceValidationError) {
+            <span class="field-error" id="instance-uid-error">{{ instanceValidationError }}</span>
+          } @else {
+            <span class="field-hint" id="instance-uid-help">Instance identifiers are not listed by the current API.</span>
+          }
+        </div>
+        <button class="load-instance-button" type="submit" [disabled]="instanceLoading || !selectedSeriesUid">
+          {{ instanceLoading ? 'Loading…' : 'Load instance' }}
+        </button>
+      </form>
+
+      @if (instanceError) {
+        <div class="instance-state error-state" role="alert">
+          <h3>Instance metadata could not be loaded</h3>
+          <p>{{ instanceError }}</p>
+        </div>
+      } @else if (instanceLoading) {
+        <div class="instance-state loading-state" role="status">Loading instance metadata…</div>
+      } @else if (instance) {
+        <div class="instance-detail">
+          <div class="instance-meta-card">
+            <div class="instance-meta-heading">
+              <div><span class="eyebrow">Detected type</span><h3>{{ instance.capabilities.detectedType }}</h3></div>
+              <span class="modality-chip">{{ display(instance.modality) }}</span>
+            </div>
+            <dl class="instance-metadata-grid">
+              <div><dt>Instance number</dt><dd>{{ display(instance.instanceNumber) }}</dd></div>
+              <div><dt>Rows</dt><dd>{{ display(instance.rows) }}</dd></div>
+              <div><dt>Columns</dt><dd>{{ display(instance.columns) }}</dd></div>
+              <div><dt>Frame count</dt><dd>{{ display(instance.numberOfFrames) }}</dd></div>
+              <div class="uid-metadata"><dt>SOP Instance UID</dt><dd>{{ instance.sopInstanceUid }}</dd></div>
+              <div class="uid-metadata"><dt>SOP Class UID</dt><dd>{{ display(instance.sopClassUid) }}</dd></div>
+            </dl>
+            <div class="capabilities" aria-label="Preview capabilities">
+              <h4>Preview capabilities</h4>
+              <dl>
+                <div><dt>Original DICOM available</dt><dd>{{ instance.capabilities.originalDicomRetrievalAvailable ? 'Yes' : 'No' }}</dd></div>
+                <div><dt>Rendered image</dt><dd>{{ instance.capabilities.renderedImageAvailable ? 'Available' : 'Unavailable' }}</dd></div>
+                @if (instance.capabilities.renderedImageReason) { <div class="capability-reason"><dt>Rendered image detail</dt><dd>{{ instance.capabilities.renderedImageReason }}</dd></div> }
+                <div><dt>ECG waveform preview</dt><dd>{{ instance.capabilities.ecgWaveformPreviewAvailable ? 'Available' : 'Unavailable' }}</dd></div>
+                @if (instance.capabilities.ecgWaveformPreviewReason) { <div class="capability-reason"><dt>Waveform detail</dt><dd>{{ instance.capabilities.ecgWaveformPreviewReason }}</dd></div> }
+              </dl>
+            </div>
+          </div>
+
+          <section class="preview-panel" aria-labelledby="preview-heading" aria-live="polite" [attr.aria-busy]="previewState === 'loading'">
+            <div class="preview-panel-heading"><h3 id="preview-heading">Preview</h3><span>{{ previewMessage }}</span></div>
+            @if (previewState === 'loading') {
+              <div class="preview-placeholder" role="status">Checking for supported encapsulated content…</div>
+            } @else if (previewState === 'pdf' && safePdfUrl) {
+              <iframe class="pdf-frame" [src]="safePdfUrl" title="Encapsulated PDF preview"></iframe>
+            } @else if (previewState === 'jpeg' && previewObjectUrl) {
+              <div class="image-preview"><img [src]="previewObjectUrl" alt="Encapsulated JPEG content preview" /></div>
+            } @else if (previewState === 'unsupported') {
+              <div class="preview-placeholder unsupported-preview" role="status">
+                <h4>Preview not supported</h4>
+                <p>{{ previewMessage }}</p>
+              </div>
+            } @else if (previewState === 'error') {
+              <div class="preview-placeholder preview-error" role="alert">
+                <h4>Preview request failed</h4>
+                <p>{{ previewMessage }}</p>
+              </div>
+            } @else {
+              <div class="preview-placeholder">Preview is not available for this instance.</div>
+            }
+          </section>
+        </div>
+      }
+    </section>
+  }
 </section>
