@@ -1,8 +1,8 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.config';
-import { ApiErrorEnvelope, SeriesPage, StudyPage, StudySearchFilters, StudySummary } from './study.models';
+import { ApiErrorEnvelope, InstanceMetadata, SeriesPage, StudyPage, StudySearchFilters, StudySummary } from './study.models';
 
 @Injectable({ providedIn: 'root' })
 export class StudiesApiService {
@@ -39,6 +39,26 @@ export class StudiesApiService {
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 
+  getInstanceMetadata(
+    studyInstanceUid: string,
+    seriesInstanceUid: string,
+    sopInstanceUid: string,
+  ): Observable<InstanceMetadata> {
+    const path = this.instancePath(studyInstanceUid, seriesInstanceUid, sopInstanceUid);
+    return this.http
+      .get<InstanceMetadata>(`${path}/metadata`)
+      .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
+  }
+
+  getEncapsulatedContent(
+    studyInstanceUid: string,
+    seriesInstanceUid: string,
+    sopInstanceUid: string,
+  ): Observable<HttpResponse<Blob>> {
+    const path = this.instancePath(studyInstanceUid, seriesInstanceUid, sopInstanceUid);
+    return this.http.get(`${path}/content`, { observe: 'response', responseType: 'blob' });
+  }
+
   private toMessage(error: HttpErrorResponse): Error {
     const body = error.error as Partial<ApiErrorEnvelope> | string | null;
     if (body && typeof body === 'object' && body.error?.message) {
@@ -51,5 +71,10 @@ export class StudiesApiService {
       return new Error(body.trim());
     }
     return new Error(`The PACS service returned an error (${error.status}). Please try again.`);
+  }
+
+  private instancePath(studyInstanceUid: string, seriesInstanceUid: string, sopInstanceUid: string): string {
+    return `${this.baseUrl}/api/v1/studies/${encodeURIComponent(studyInstanceUid)}`
+      + `/series/${encodeURIComponent(seriesInstanceUid)}/instances/${encodeURIComponent(sopInstanceUid)}`;
   }
 }

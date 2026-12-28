@@ -36,6 +36,28 @@ export interface SeriesPage {
   pagination: Pagination;
 }
 
+export interface InstanceCapabilities {
+  detectedType: string;
+  originalDicomRetrievalAvailable: boolean;
+  renderedImageAvailable: boolean;
+  renderedImageReason: string | null;
+  ecgWaveformPreviewAvailable: boolean;
+  ecgWaveformPreviewReason: string | null;
+}
+
+export interface InstanceMetadata {
+  studyInstanceUid: string;
+  seriesInstanceUid: string;
+  sopInstanceUid: string;
+  sopClassUid: string | null;
+  modality: string | null;
+  instanceNumber: number | null;
+  rows: number | null;
+  columns: number | null;
+  numberOfFrames: number | null;
+  capabilities: InstanceCapabilities;
+}
+
 export interface StudySearchFilters {
   patientId?: string;
   accessionNumber?: string;
