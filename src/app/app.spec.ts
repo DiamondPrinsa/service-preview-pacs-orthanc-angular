@@ -81,4 +81,95 @@ describe('App', () => {
     expect(compiled.textContent).toContain('PACS is unavailable.');
     expect(compiled.textContent).not.toContain('Contacting the PACS service');
   });
+
+  it('opens a study, loads series, and displays instance metadata without treating DICOM pixels as a preview', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    await router.navigateByUrl('/studies');
+    fixture.detectChanges();
+    http.expectOne((request) => request.url.endsWith('/api/v1/studies')).flush({
+      items: [{
+        studyInstanceUid: '1.2.3',
+        patientName: null,
+        patientBirthDate: null,
+        patientSex: null,
+        studyDate: '20250131',
+        accessionNumber: 'ACC-7',
+        modalitiesInStudy: ['CT'],
+        studyDescription: 'Chest study',
+        numberOfSeries: 1,
+        numberOfInstances: 1,
+      }],
+      pagination: { limit: 50, offset: 0, returned: 1, nextOffset: null },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.study-link') as HTMLAnchorElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    http.expectOne('http://127.0.0.1:8080/api/v1/studies/1.2.3').flush({
+      studyInstanceUid: '1.2.3', patientName: null, patientBirthDate: null, patientSex: null,
+      studyDate: '20250131', accessionNumber: 'ACC-7', modalitiesInStudy: ['CT'],
+      studyDescription: 'Chest study', numberOfSeries: 1, numberOfInstances: 1,
+    });
+    http.expectOne((request) => request.url.endsWith('/api/v1/studies/1.2.3/series')
+      && request.params.get('limit') === '50' && request.params.get('offset') === '0').flush({
+      items: [{ seriesInstanceUid: '1.2.3.4', modality: 'CT', seriesDescription: 'Axial', seriesNumber: 1, numberOfInstances: 1 }],
+      pagination: { limit: 50, offset: 0, returned: 1, nextOffset: 50 },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Axial');
+
+    (fixture.nativeElement.querySelector('.series-pagination button:last-child') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    http.expectOne((request) => request.url.endsWith('/api/v1/studies/1.2.3/series')
+      && request.params.get('limit') === '50' && request.params.get('offset') === '50').flush({
+      items: [{ seriesInstanceUid: '1.2.3.5', modality: 'MR', seriesDescription: 'T1', seriesNumber: 2, numberOfInstances: 1 }],
+      pagination: { limit: 50, offset: 50, returned: 1, nextOffset: null },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const instanceInput = fixture.nativeElement.querySelector('#sop-instance-uid') as HTMLInputElement;
+    instanceInput.value = '1.2.3.4.5';
+    instanceInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.instance-form') as HTMLFormElement)
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    http.expectOne('http://127.0.0.1:8080/api/v1/studies/1.2.3/series/1.2.3.5/instances/1.2.3.4.5/metadata').flush({
+      studyInstanceUid: '1.2.3', seriesInstanceUid: '1.2.3.5', sopInstanceUid: '1.2.3.4.5',
+      sopClassUid: '1.2.840.10008.5.1.4.1.1.2', modality: 'CT', instanceNumber: 1,
+      rows: 512, columns: 512, numberOfFrames: null,
+      capabilities: {
+        detectedType: 'CT Image Storage', originalDicomRetrievalAvailable: true,
+        renderedImageAvailable: false, renderedImageReason: 'No rendered image route.',
+        ecgWaveformPreviewAvailable: false, ecgWaveformPreviewReason: 'Not an ECG waveform.',
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('CT Image Storage');
+    expect(text).toContain('512');
+    expect(text).toContain('Preview not supported');
+    http.expectNone((request) => request.url.endsWith('/content'));
+  });
+
+  it('rejects an invalid study UID route without requesting the API', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/studies/not-a-dicom-uid');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Study cannot be opened');
+    expect(compiled.textContent).toContain('valid DICOM Study Instance UID');
+    TestBed.inject(HttpTestingController).expectNone((request) => request.url.includes('/api/v1/studies/'));
+  });
 });
