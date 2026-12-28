@@ -1,0 +1,110 @@
+<section class="detail-page" aria-labelledby="study-page-title">
+  <div class="detail-heading">
+    <div>
+      <div class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/studies">Studies</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Study detail</span>
+      </div>
+      <h1 id="study-page-title">Study details</h1>
+      <p class="page-description">Study summary and associated series.</p>
+    </div>
+    <a class="back-link" routerLink="/studies">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m12.5 4.5-5.5 5.5 5.5 5.5M7.5 10h10" /></svg>
+      Back to studies
+    </a>
+  </div>
+
+  <section class="summary-section" aria-labelledby="summary-heading" [attr.aria-busy]="studyLoading">
+    <h2 id="summary-heading">Study summary</h2>
+    @if (studyLoading) {
+      <div class="state-card loading-state" role="status">Loading study summary…</div>
+    } @else if (studyError) {
+      <div class="state-card error-state" role="alert">
+        <div><h3>Study summary could not be loaded</h3><p>{{ studyError }}</p></div>
+        <button type="button" class="retry-button" (click)="retryStudy()">Try again</button>
+      </div>
+    } @else if (study) {
+      <div class="summary-card">
+        <div class="summary-title-row">
+          <div>
+            <span class="eyebrow">Study description</span>
+            <h3>{{ display(study.studyDescription) }}</h3>
+          </div>
+          <div class="modalities" aria-label="Modalities in study">
+            @if (study.modalitiesInStudy.length) {
+              @for (modality of study.modalitiesInStudy; track modality) { <span class="modality-chip">{{ modality }}</span> }
+            } @else { <span class="muted-value">No modality provided</span> }
+          </div>
+        </div>
+        <dl class="metadata-grid">
+          <div><dt>Study date</dt><dd>{{ formatDate(study.studyDate) }}</dd></div>
+          <div><dt>Accession number</dt><dd>{{ display(study.accessionNumber) }}</dd></div>
+          <div><dt>Study instance UID</dt><dd class="uid-value">{{ study.studyInstanceUid }}</dd></div>
+          <div><dt>Series count</dt><dd>{{ display(study.numberOfSeries) }}</dd></div>
+          <div><dt>Instance count</dt><dd>{{ display(study.numberOfInstances) }}</dd></div>
+        </dl>
+      </div>
+    }
+  </section>
+
+  <section class="series-section" aria-labelledby="series-heading" [attr.aria-busy]="seriesLoading">
+    <div class="section-heading">
+      <div>
+        <h2 id="series-heading">Series</h2>
+        @if (seriesPage && !seriesLoading) {
+          <p>{{ seriesPage.pagination.returned }} series returned on this page</p>
+        } @else { <p>Series metadata for this study</p> }
+      </div>
+      <div class="series-tools">
+        <label for="series-page-size">Rows per page</label>
+        <select id="series-page-size" [value]="seriesLimit" (change)="changeSeriesLimit(seriesSize.value)" #seriesSize>
+          @for (size of seriesPageSizes; track size) { <option [value]="size">{{ size }}</option> }
+        </select>
+        @if (seriesLoading) { <span class="loading-indicator" role="status" aria-label="Loading series"></span> }
+      </div>
+    </div>
+
+    @if (seriesError) {
+      <div class="state-card error-state" role="alert">
+        <div><h3>Series could not be loaded</h3><p>{{ seriesError }}</p></div>
+        <button type="button" class="retry-button" (click)="retrySeries()">Try again</button>
+      </div>
+    } @else if (seriesPage && seriesPage.items.length === 0 && !seriesLoading) {
+      <div class="state-card empty-state" role="status">
+        <h3>No series returned</h3>
+        <p>This study does not have series on this page.</p>
+      </div>
+    } @else if (seriesPage) {
+      <div class="series-table-wrap" [class.is-loading]="seriesLoading">
+        <table>
+          <caption class="visually-hidden">Series associated with this study</caption>
+          <thead><tr><th scope="col">Series number</th><th scope="col">Modality</th><th scope="col">Description</th><th scope="col" class="numeric">Instances</th><th scope="col">Series instance UID</th></tr></thead>
+          <tbody>
+            @for (series of seriesPage.items; track series.seriesInstanceUid) {
+              <tr>
+                <td>{{ display(series.seriesNumber) }}</td>
+                <td>@if (series.modality) { <span class="modality-chip">{{ series.modality }}</span> } @else { <span class="muted-value">Not provided</span> }</td>
+                <td>{{ display(series.seriesDescription) }}</td>
+                <td class="numeric">{{ display(series.numberOfInstances) }}</td>
+                <td class="uid-value">{{ series.seriesInstanceUid }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (seriesLoading) {
+      <div class="state-card loading-state" role="status">Loading series…</div>
+    }
+
+    @if (seriesPage && (seriesPage.pagination.offset > 0 || seriesPage.pagination.nextOffset !== null)) {
+      <nav class="series-pagination" aria-label="Series result pages">
+        <span>Page starts at series {{ seriesPage.pagination.offset + 1 }} · {{ seriesPage.pagination.returned }} returned</span>
+        <div>
+          <button type="button" class="page-button" (click)="previousPage()" [disabled]="seriesLoading || seriesPage.pagination.offset === 0">Previous</button>
+          <button type="button" class="page-button" (click)="nextPage()" [disabled]="seriesLoading || seriesPage.pagination.nextOffset === null">Next</button>
+        </div>
+      </nav>
+    }
+  </section>
+</section>
