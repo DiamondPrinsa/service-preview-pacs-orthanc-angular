@@ -133,16 +133,14 @@
           </thead>
           <tbody>
             @for (study of page.items; track study.studyInstanceUid) {
-              <tr>
+              <tr class="study-row" tabindex="0"
+                [attr.aria-label]="'Open study for ' + display(study.patientName) + ', dated ' + formatDate(study.studyDate)"
+                (click)="openStudy(study.studyInstanceUid, $event)"
+                (keydown)="handleStudyRowKeydown(study.studyInstanceUid, $event)">
                 <td class="patient-name-cell">{{ display(study.patientName) }}</td>
                 <td class="date-cell">{{ formatPatientBirthDate(study.patientBirthDate) }}</td>
                 <td>{{ display(study.patientSex) }}</td>
-                <td class="date-cell">
-                  <a class="study-link" [routerLink]="['/studies', study.studyInstanceUid]"
-                    [attr.aria-label]="'View study from ' + formatDate(study.studyDate)">
-                    {{ formatDate(study.studyDate) }}
-                  </a>
-                </td>
+                <td class="date-cell">{{ formatDate(study.studyDate) }}</td>
                 <td>{{ display(study.accessionNumber) }}</td>
                 <td>
                   @if (study.modalitiesInStudy.length) {

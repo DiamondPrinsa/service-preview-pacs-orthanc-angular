@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { StudiesApiService } from '../api/studies-api.service';
 import { StudyPage, StudySearchFilters } from '../api/study.models';
@@ -16,12 +16,13 @@ interface SearchForm {
 
 @Component({
   selector: 'app-studies-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './studies-page.html',
   styleUrl: './studies-page.css',
 })
 export class StudiesPage implements OnInit, OnDestroy {
   private readonly studiesApi = inject(StudiesApiService);
+  private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly platformId = inject(PLATFORM_ID);
   private activeRequest?: Subscription;
@@ -105,6 +106,18 @@ export class StudiesPage implements OnInit, OnDestroy {
     return value === null || value === '' ? '—' : String(value);
   }
 
+  protected openStudy(studyUid: string, event: Event): void {
+    if (this.isInteractiveTarget(event.target)) return;
+    void this.router.navigate(['/studies', studyUid]);
+  }
+
+  protected handleStudyRowKeydown(studyUid: string, event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (this.isInteractiveTarget(event.target)) return;
+    event.preventDefault();
+    void this.router.navigate(['/studies', studyUid]);
+  }
+
   private load(filters: StudySearchFilters, applyFilters = false): void {
     this.activeRequest?.unsubscribe();
     this.loading = true;
@@ -166,6 +179,11 @@ export class StudiesPage implements OnInit, OnDestroy {
 
   private isPrintable(value: string): boolean {
     return /^[\x20-\x7E]*$/.test(value);
+  }
+
+  private isInteractiveTarget(target: EventTarget | null): boolean {
+    return target instanceof Element
+      && target.closest('a, button, input, select, textarea, [role="button"], [role="link"]') !== null;
   }
 
   private isValidStudyDate(value: string): boolean {
