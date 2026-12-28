@@ -183,4 +183,35 @@ describe('App', () => {
     expect(compiled.textContent).toContain('valid DICOM Study Instance UID');
     TestBed.inject(HttpTestingController).expectNone((request) => request.url.includes('/api/v1/studies/'));
   });
+
+  it('toggles desktop sidebar collapse and mobile navigation drawer', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const collapseBtn = compiled.querySelector('.sidebar-collapse-btn') as HTMLButtonElement;
+    const workspace = compiled.querySelector('.workspace') as HTMLElement;
+    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(workspace.classList.contains('sidebar-collapsed')).toBe(false);
+
+    collapseBtn.click();
+    fixture.detectChanges();
+    expect(collapseBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(workspace.classList.contains('sidebar-collapsed')).toBe(true);
+
+    const mobileToggle = compiled.querySelector('.mobile-nav-toggle') as HTMLButtonElement;
+    const sidebar = compiled.querySelector('#workspace-sidebar') as HTMLElement;
+    expect(mobileToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar.classList.contains('is-mobile-open')).toBe(false);
+
+    mobileToggle.click();
+    fixture.detectChanges();
+    expect(mobileToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(sidebar.classList.contains('is-mobile-open')).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(mobileToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar.classList.contains('is-mobile-open')).toBe(false);
+  });
 });

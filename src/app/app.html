@@ -1,44 +1,116 @@
 <div class="app-shell">
   <header class="topbar">
-    <a class="brand" routerLink="/studies" aria-label="PACS Study Preview home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" fill="none">
-          <rect x="4" y="4" width="24" height="24" rx="7" />
-          <path d="M16 9v14M9 16h14" />
-          <circle cx="16" cy="16" r="4" />
+    <div class="topbar-left">
+      <button
+        #mobileMenuButton
+        type="button"
+        class="mobile-nav-toggle"
+        aria-controls="workspace-sidebar"
+        [attr.aria-expanded]="mobileNavOpen()"
+        [attr.aria-label]="mobileNavOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+        (click)="toggleMobileNav()"
+      >
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+          @if (mobileNavOpen()) {
+            <path d="M5 5l10 10M15 5L5 15" />
+          } @else {
+            <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
+          }
         </svg>
-      </span>
-      <span class="brand-copy">
-        <span class="brand-name">PACS Study Preview</span>
-        <span class="brand-caption">Imaging workspace</span>
-      </span>
-    </a>
-    <div class="topbar-note" aria-label="Application mode">
-      <span class="status-dot" aria-hidden="true"></span>
-      Preview environment
+      </button>
+
+      <a class="brand" routerLink="/studies" aria-label="PACS Study Preview home" (click)="closeMobileNav()">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="4" y="4" width="24" height="24" rx="7" />
+            <path d="M16 9v14M9 16h14" />
+            <circle cx="16" cy="16" r="4" />
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">PACS Study Preview</span>
+          <span class="brand-caption">Clinical imaging workspace</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="topbar-right">
+      <div class="topbar-note" aria-label="Application mode">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="topbar-note-text">Preview environment</span>
+      </div>
     </div>
   </header>
 
-  <div class="workspace">
-    <aside class="sidebar">
-      <div class="nav-heading" id="workspace-navigation">Workspace</div>
+  <div class="workspace" [class.sidebar-collapsed]="sidebarCollapsed()">
+    @if (mobileNavOpen()) {
+      <div
+        class="sidebar-backdrop"
+        aria-hidden="true"
+        (click)="closeMobileNav(true)"
+      ></div>
+    }
+
+    <aside
+      id="workspace-sidebar"
+      class="sidebar"
+      [class.is-collapsed]="sidebarCollapsed()"
+      [class.is-mobile-open]="mobileNavOpen()"
+      aria-label="Workspace navigation"
+    >
+      <div class="sidebar-header">
+        <span class="nav-heading" id="workspace-navigation">Workspace</span>
+        <button
+          type="button"
+          class="sidebar-collapse-btn"
+          [attr.aria-expanded]="!sidebarCollapsed()"
+          [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+          [attr.title]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+          (click)="toggleSidebar()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            @if (sidebarCollapsed()) {
+              <path d="M7.5 4.5 13 10l-5.5 5.5" />
+            } @else {
+              <path d="M12.5 4.5 7 10l5.5 5.5" />
+            }
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="sidebar-close-btn"
+          aria-label="Close navigation menu"
+          (click)="closeMobileNav(true)"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" />
+          </svg>
+        </button>
+      </div>
+
       <nav aria-labelledby="workspace-navigation">
         <a
           class="nav-link"
           routerLink="/studies"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
+          [attr.title]="sidebarCollapsed() ? 'Studies' : null"
+          (click)="closeMobileNav()"
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
             <rect x="2.75" y="3" width="14.5" height="14" rx="2.25" />
             <path d="M6 3v14M9.5 7h4.5M9.5 10h4.5M9.5 13h2.5" />
           </svg>
-          <span>Studies</span>
+          <span class="nav-link-text">Studies</span>
         </a>
       </nav>
+
       <div class="sidebar-note">
         <span class="sidebar-note-label">Service</span>
-        <span class="service-name"><span class="service-indicator" aria-hidden="true"></span> PACS preview</span>
+        <span class="service-name" [attr.title]="sidebarCollapsed() ? 'PACS preview' : null">
+          <span class="service-indicator" aria-hidden="true"></span>
+          <span class="service-label-text">PACS preview</span>
+        </span>
       </div>
     </aside>
 
