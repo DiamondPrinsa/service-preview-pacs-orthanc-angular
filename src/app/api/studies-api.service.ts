@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.config';
-import { ApiErrorEnvelope, StudyPage, StudySearchFilters } from './study.models';
+import { ApiErrorEnvelope, SeriesPage, StudyPage, StudySearchFilters, StudySummary } from './study.models';
 
 @Injectable({ providedIn: 'root' })
 export class StudiesApiService {
@@ -21,6 +21,21 @@ export class StudiesApiService {
 
     return this.http
       .get<StudyPage>(`${this.baseUrl}/api/v1/studies`, { params })
+      .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
+  }
+
+  getStudy(studyInstanceUid: string): Observable<StudySummary> {
+    const uid = encodeURIComponent(studyInstanceUid);
+    return this.http
+      .get<StudySummary>(`${this.baseUrl}/api/v1/studies/${uid}`)
+      .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
+  }
+
+  getSeries(studyInstanceUid: string, limit = 50, offset = 0): Observable<SeriesPage> {
+    const uid = encodeURIComponent(studyInstanceUid);
+    const params = new HttpParams().set('limit', limit).set('offset', offset);
+    return this.http
+      .get<SeriesPage>(`${this.baseUrl}/api/v1/studies/${uid}/series`, { params })
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 

@@ -20,6 +20,19 @@ export interface StudyPage {
   pagination: Pagination;
 }
 
+export interface SeriesSummary {
+  seriesInstanceUid: string;
+  modality: string | null;
+  seriesDescription: string | null;
+  seriesNumber: number | null;
+  numberOfInstances: number | null;
+}
+
+export interface SeriesPage {
+  items: SeriesSummary[];
+  pagination: Pagination;
+}
+
 export interface StudySearchFilters {
   patientId?: string;
   accessionNumber?: string;
