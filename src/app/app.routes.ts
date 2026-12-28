@@ -1,3 +1,8 @@
 import { Routes } from '@angular/router';
+import { StudiesPage } from './studies/studies-page';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: 'studies', component: StudiesPage, title: 'Studies | PACS Study Preview' },
+  { path: '', pathMatch: 'full', redirectTo: 'studies' },
+  { path: '**', redirectTo: 'studies' },
+];
