@@ -26,7 +26,7 @@ app-study-detail-page .instance-heading { margin-bottom: 13px; }
 app-study-detail-page .instance-heading h2 { margin: 0 0 5px; }
 app-study-detail-page .instance-heading p { color: #7a8994; font-size: 11px; margin: 0; }
 app-study-detail-page .preview-scope { background: #e9f1f2; border: 1px solid #d9e7e8; border-radius: 4px; color: #426b70; font-size: 9px; letter-spacing: .04em; padding: 6px 8px; white-space: nowrap; }
-app-study-detail-page .instance-form { align-items: flex-end; background: #fff; border: 1px solid #e0e7ea; border-radius: 7px; box-shadow: 0 3px 14px rgb(25 48 62 / 3%); display: grid; gap: 13px; grid-template-columns: minmax(180px, .8fr) minmax(260px, 1.4fr) auto; margin-bottom: 15px; padding: 16px; }
+app-study-detail-page .instance-form { align-items: flex-end; background: #fff; border: 1px solid #e0e7ea; border-radius: 7px; box-shadow: 0 3px 14px rgb(25 48 62 / 3%); display: grid; gap: 13px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 15px; padding: 16px; }
 app-study-detail-page .instance-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 app-study-detail-page .instance-field label { color: #506271; font-size: 10px; font-weight: 620; }
 app-study-detail-page .instance-field input, app-study-detail-page .instance-field select { background: #fff; border: 1px solid #d8e0e4; border-radius: 4px; color: #253a49; font: inherit; font-size: 11px; height: 35px; min-width: 0; outline: 0; padding: 0 9px; width: 100%; }
@@ -72,3 +72,5 @@ app-study-detail-page .route-error p { font-size: 12px; margin: 0 0 12px; }
 app-study-detail-page .route-error a { color: #32666b; font-size: 11px; font-weight: 620; }
 @media (max-width: 860px) { app-study-detail-page .instance-detail { grid-template-columns: 1fr; } app-study-detail-page .preview-panel { min-height: 300px; } }
 @media (max-width: 600px) { app-study-detail-page .instance-heading { align-items: flex-start; flex-direction: column; gap: 8px; } app-study-detail-page .instance-form { grid-template-columns: 1fr; } app-study-detail-page .load-instance-button { justify-self: start; } app-study-detail-page .instance-heading, app-study-detail-page .instance-meta-heading { align-items: flex-start; flex-direction: column; } app-study-detail-page .capabilities dl { grid-template-columns: 1fr; } app-study-detail-page .capability-reason { grid-column: auto; } app-study-detail-page .pdf-frame { min-height: 380px; } }
+app-study-detail-page .instance-pagination { align-items: center; color: #74838e; display: flex; font-size: 10px; gap: 12px; justify-content: space-between; padding: 0 2px 13px; }
+app-study-detail-page .instance-pagination > div { display: flex; gap: 7px; }

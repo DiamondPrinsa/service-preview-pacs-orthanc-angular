@@ -120,12 +120,12 @@
       <div class="instance-heading">
         <div>
           <h2 id="instance-heading">Instance preview</h2>
-          <p>Choose a series and enter its SOP Instance UID to load technical metadata.</p>
+          <p>Choose a series, then select an instance from the service-provided list.</p>
         </div>
         <span class="preview-scope">PDF and encapsulated JPEG only</span>
       </div>
 
-      <form class="instance-form" (ngSubmit)="loadInstance()" aria-label="Select an instance" novalidate>
+      <div class="instance-form" aria-label="Select an instance">
         <div class="instance-field series-field">
           <label for="instance-series">Series</label>
           <select id="instance-series" [value]="selectedSeriesUid" [disabled]="seriesLoading" (change)="selectSeries(seriesChoice.value)" #seriesChoice>
@@ -139,21 +139,41 @@
           </select>
         </div>
         <div class="instance-field uid-field">
-          <label for="sop-instance-uid">SOP Instance UID</label>
-          <input id="sop-instance-uid" name="instanceUid" type="text" maxlength="64" autocomplete="off"
-            placeholder="Enter numeric dotted UID" [(ngModel)]="instanceUid"
-            [attr.aria-invalid]="!!instanceValidationError"
-            [attr.aria-describedby]="instanceValidationError ? 'instance-uid-error' : 'instance-uid-help'" />
-          @if (instanceValidationError) {
-            <span class="field-error" id="instance-uid-error">{{ instanceValidationError }}</span>
-          } @else {
-            <span class="field-hint" id="instance-uid-help">Instance identifiers are not listed by the current API.</span>
-          }
+          <label for="instance-choice">Instance</label>
+          <select id="instance-choice" [value]="selectedInstanceUid" [disabled]="instancesLoading || !instancesPage || instancesPage.items.length === 0"
+            (change)="selectInstance(instanceChoice.value)" #instanceChoice>
+            <option value="">{{ instancesLoading ? 'Loading instances…' : 'Select an instance' }}</option>
+            @if (instancesPage) {
+              @for (item of instancesPage.items; track item.sopInstanceUid) {
+                <option [value]="item.sopInstanceUid">
+                  {{ item.instanceNumber === null ? 'Instance' : 'Instance ' + item.instanceNumber }}
+                  · {{ item.modality || 'Modality not provided' }} · {{ item.sopInstanceUid }}
+                </option>
+              }
+            }
+          </select>
         </div>
-        <button class="load-instance-button" type="submit" [disabled]="instanceLoading || !selectedSeriesUid">
-          {{ instanceLoading ? 'Loading…' : 'Load instance' }}
-        </button>
-      </form>
+        @if (instancesLoading) { <span class="field-hint" role="status">Loading instances…</span> }
+      </div>
+
+      @if (instancesError) {
+        <div class="instance-state error-state" role="alert">
+          <div><h3>Instances could not be loaded</h3><p>{{ instancesError }}</p></div>
+          <button type="button" class="retry-button" (click)="retryInstances()">Try again</button>
+        </div>
+      } @else if (instancesPage && instancesPage.items.length === 0 && !instancesLoading) {
+        <div class="instance-state empty-state" role="status">
+          <h3>No instances returned</h3><p>This series has no instances on this page.</p>
+        </div>
+      } @else if (instancesPage && instancesPage.items.length > 0) {
+        <nav class="instance-pagination" aria-label="Instance result pages">
+          <span>Page starts at instance {{ instancesPage.pagination.offset + 1 }} · {{ instancesPage.pagination.returned }} returned</span>
+          <div>
+            <button type="button" class="page-button" (click)="previousInstancePage()" [disabled]="instancesLoading || instancesPage.pagination.offset === 0">Previous</button>
+            <button type="button" class="page-button" (click)="nextInstancePage()" [disabled]="instancesLoading || instancesPage.pagination.nextOffset === null">Next</button>
+          </div>
+        </nav>
+      }
 
       @if (instanceError) {
         <div class="instance-state error-state" role="alert">

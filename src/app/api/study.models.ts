@@ -36,6 +36,21 @@ export interface SeriesPage {
   pagination: Pagination;
 }
 
+export interface InstanceSummary {
+  sopInstanceUid: string;
+  sopClassUid: string | null;
+  modality: string | null;
+  instanceNumber: number | null;
+  rows: number | null;
+  columns: number | null;
+  numberOfFrames: number | null;
+}
+
+export interface InstancePage {
+  items: InstanceSummary[];
+  pagination: Pagination;
+}
+
 export interface InstanceCapabilities {
   detectedType: string;
   originalDicomRetrievalAvailable: boolean;

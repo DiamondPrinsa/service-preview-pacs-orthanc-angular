@@ -122,6 +122,14 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Axial');
+    http.expectOne((request) => request.url.endsWith('/api/v1/studies/1.2.3/series/1.2.3.4/instances')
+      && request.params.get('limit') === '50' && request.params.get('offset') === '0').flush({
+      items: [{ sopInstanceUid: '1.2.3.4.5', sopClassUid: '1.2.840.10008.5.1.4.1.1.2', modality: 'CT', instanceNumber: 1,
+        rows: 512, columns: 512, numberOfFrames: null }],
+      pagination: { limit: 50, offset: 0, returned: 1, nextOffset: null },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
 
     (fixture.nativeElement.querySelector('.series-pagination button:last-child') as HTMLButtonElement).click();
     await fixture.whenStable();
@@ -133,14 +141,17 @@ describe('App', () => {
     });
     await fixture.whenStable();
     fixture.detectChanges();
-
-    const instanceInput = fixture.nativeElement.querySelector('#sop-instance-uid') as HTMLInputElement;
-    instanceInput.value = '1.2.3.4.5';
-    instanceInput.dispatchEvent(new Event('input', { bubbles: true }));
+    http.expectOne((request) => request.url.endsWith('/api/v1/studies/1.2.3/series/1.2.3.5/instances')
+      && request.params.get('limit') === '50' && request.params.get('offset') === '0').flush({
+      items: [{ sopInstanceUid: '1.2.3.4.5', sopClassUid: '1.2.840.10008.5.1.4.1.1.2', modality: 'CT', instanceNumber: 1,
+        rows: 512, columns: 512, numberOfFrames: null }],
+      pagination: { limit: 50, offset: 0, returned: 1, nextOffset: null },
+    });
     await fixture.whenStable();
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.instance-form') as HTMLFormElement)
-      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const instanceChoice = fixture.nativeElement.querySelector('#instance-choice') as HTMLSelectElement;
+    instanceChoice.value = '1.2.3.4.5';
+    instanceChoice.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
     http.expectOne('http://127.0.0.1:8080/api/v1/studies/1.2.3/series/1.2.3.5/instances/1.2.3.4.5/metadata').flush({
       studyInstanceUid: '1.2.3', seriesInstanceUid: '1.2.3.5', sopInstanceUid: '1.2.3.4.5',

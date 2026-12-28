@@ -1,18 +1,17 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
+import { HttpResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { StudiesApiService } from '../api/studies-api.service';
-import { InstanceMetadata, SeriesPage, StudySummary } from '../api/study.models';
+import { ApiRequestError, StudiesApiService } from '../api/studies-api.service';
+import { InstanceMetadata, InstancePage, SeriesPage, StudySummary } from '../api/study.models';
 
 type PreviewState = 'idle' | 'loading' | 'pdf' | 'jpeg' | 'unsupported' | 'error';
 
 @Component({
   selector: 'app-study-detail-page',
-  imports: [FormsModule, RouterLink],
+  imports: [RouterLink],
   templateUrl: './study-detail-page.html',
   styleUrl: './study-detail-page.css',
 })
@@ -25,27 +24,32 @@ export class StudyDetailPage implements OnInit, OnDestroy {
   private routeRequest?: Subscription;
   private summaryRequest?: Subscription;
   private seriesRequest?: Subscription;
+  private instancesRequest?: Subscription;
   private instanceRequest?: Subscription;
   private contentRequest?: Subscription;
   private objectUrl: string | null = null;
   private seriesRequestedOffset = 0;
+  private instancesRequestedOffset = 0;
 
   protected studyUid = '';
   protected readonly seriesPageSizes = [25, 50, 100];
+  protected readonly instancePageSize = 50;
   protected seriesLimit = 50;
   protected study: StudySummary | null = null;
   protected seriesPage: SeriesPage | null = null;
+  protected instancesPage: InstancePage | null = null;
   protected studyLoading = false;
   protected seriesLoading = false;
   protected studyError = '';
   protected seriesError = '';
+  protected instancesError = '';
+  protected instancesLoading = false;
   protected routeError = '';
   protected selectedSeriesUid = '';
-  protected instanceUid = '';
+  protected selectedInstanceUid = '';
   protected instance: InstanceMetadata | null = null;
   protected instanceLoading = false;
   protected instanceError = '';
-  protected instanceValidationError = '';
   protected previewState: PreviewState = 'idle';
   protected previewMessage = '';
   protected previewObjectUrl: string | null = null;
@@ -57,10 +61,13 @@ export class StudyDetailPage implements OnInit, OnDestroy {
       this.studyUid = params.get('studyInstanceUid') ?? '';
       this.summaryRequest?.unsubscribe();
       this.seriesRequest?.unsubscribe();
+      this.instancesRequest?.unsubscribe();
       this.selectedSeriesUid = '';
-      this.instanceUid = '';
+      this.selectedInstanceUid = '';
+      this.instancesPage = null;
+      this.instancesError = '';
+      this.instancesLoading = false;
       this.instanceError = '';
-      this.instanceValidationError = '';
       this.clearInstancePreview();
       this.study = null;
       this.seriesPage = null;
@@ -83,6 +90,7 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     this.routeRequest?.unsubscribe();
     this.summaryRequest?.unsubscribe();
     this.seriesRequest?.unsubscribe();
+    this.instancesRequest?.unsubscribe();
     this.instanceRequest?.unsubscribe();
     this.contentRequest?.unsubscribe();
     this.revokePreviewUrl();
@@ -108,6 +116,22 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     this.loadSeries(this.seriesRequestedOffset);
   }
 
+  protected retryInstances(): void {
+    this.loadInstances(this.instancesRequestedOffset);
+  }
+
+  protected nextInstancePage(): void {
+    const offset = this.instancesPage?.pagination.nextOffset;
+    if (offset !== null && offset !== undefined) this.loadInstances(offset);
+  }
+
+  protected previousInstancePage(): void {
+    const pagination = this.instancesPage?.pagination;
+    if (pagination && pagination.offset > 0) {
+      this.loadInstances(Math.max(0, pagination.offset - pagination.limit));
+    }
+  }
+
   protected changeSeriesLimit(value: string): void {
     const limit = Number(value);
     if (!this.seriesPageSizes.includes(limit)) return;
@@ -117,24 +141,21 @@ export class StudyDetailPage implements OnInit, OnDestroy {
 
   protected selectSeries(seriesInstanceUid: string): void {
     this.selectedSeriesUid = seriesInstanceUid;
-    this.instanceUid = '';
+    this.selectedInstanceUid = '';
     this.instanceError = '';
-    this.instanceValidationError = '';
     this.clearInstancePreview();
+    this.instancesPage = null;
+    this.instancesError = '';
+    if (seriesInstanceUid) this.loadInstances(0);
   }
 
-  protected loadInstance(): void {
-    const uid = this.instanceUid.trim();
-    if (!this.selectedSeriesUid) {
-      this.instanceValidationError = 'Select a series first.';
+  protected selectInstance(uid: string): void {
+    if (!uid || !this.isValidUid(uid) || !this.instancesPage?.items.some((item) => item.sopInstanceUid === uid)) {
+      this.selectedInstanceUid = '';
+      this.clearInstancePreview();
       return;
     }
-    if (!this.isValidUid(uid)) {
-      this.instanceValidationError = 'Enter a valid SOP Instance UID.';
-      return;
-    }
-
-    this.instanceValidationError = '';
+    this.selectedInstanceUid = uid;
     this.instanceError = '';
     this.instanceRequest?.unsubscribe();
     this.clearInstancePreview();
@@ -198,10 +219,12 @@ export class StudyDetailPage implements OnInit, OnDestroy {
         this.seriesRequestedOffset = page.pagination.offset;
         if (!page.items.some((item) => item.seriesInstanceUid === this.selectedSeriesUid)) {
           this.selectedSeriesUid = page.items[0]?.seriesInstanceUid ?? '';
-          this.instanceUid = '';
+          this.selectedInstanceUid = '';
           this.instanceError = '';
-          this.instanceValidationError = '';
           this.clearInstancePreview();
+          this.instancesPage = null;
+          this.instancesError = '';
+          if (this.selectedSeriesUid) this.loadInstances(0);
         }
         this.seriesLoading = false;
         this.changeDetector.markForCheck();
@@ -212,6 +235,33 @@ export class StudyDetailPage implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  private loadInstances(offset: number): void {
+    if (!this.selectedSeriesUid) return;
+    this.instancesRequest?.unsubscribe();
+    this.instancesRequestedOffset = offset;
+    this.instancesLoading = true;
+    this.instancesError = '';
+    this.instancesPage = null;
+    this.selectedInstanceUid = '';
+    this.instanceError = '';
+    this.clearInstancePreview();
+    this.instancesRequest = this.studiesApi
+      .getInstances(this.studyUid, this.selectedSeriesUid, this.instancePageSize, offset)
+      .subscribe({
+        next: (page) => {
+          this.instancesPage = page;
+          this.instancesRequestedOffset = page.pagination.offset;
+          this.instancesLoading = false;
+          this.changeDetector.markForCheck();
+        },
+        error: (error: Error) => {
+          this.instancesError = error.message;
+          this.instancesLoading = false;
+          this.changeDetector.markForCheck();
+        },
+      });
   }
 
   private loadPreviewFor(metadata: InstanceMetadata): void {
@@ -236,15 +286,12 @@ export class StudyDetailPage implements OnInit, OnDestroy {
       .getEncapsulatedContent(metadata.studyInstanceUid, metadata.seriesInstanceUid, metadata.sopInstanceUid)
       .subscribe({
         next: (response) => this.handleContentResponse(response, metadata),
-        error: (error: HttpErrorResponse) => {
+        error: (error: ApiRequestError) => {
           if (error.status === 415) {
             this.setUnsupported('The service found no supported encapsulated PDF or JPEG content for this instance.');
-          } else if (error.status === 0) {
-            this.previewState = 'error';
-            this.previewMessage = 'Could not reach the PACS service while loading preview content.';
           } else {
             this.previewState = 'error';
-            this.previewMessage = `Preview content could not be loaded (HTTP ${error.status}).`;
+            this.previewMessage = error.message;
           }
           this.changeDetector.markForCheck();
         },
