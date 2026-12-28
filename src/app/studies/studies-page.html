@@ -88,6 +88,7 @@
           <h3>Studies could not be loaded</h3>
           <p>{{ errorMessage }}</p>
         </div>
+        <button type="button" class="retry-button" (click)="retrySearch()">Try again</button>
       </div>
     } @else if (!loading && page && page.items.length === 0) {
       <div class="message-panel empty-panel" role="status">
@@ -104,17 +105,17 @@
       </div>
       @if (page.pagination.offset > 0 || page.pagination.nextOffset !== null) {
         <nav class="pagination" aria-label="Study results pages">
-          <span class="pagination-summary">No studies returned at this position</span>
+          <span class="pagination-summary">@if (filtersChanged()) { Search again to apply changed filters. } @else { No studies returned at this position. }</span>
           <div class="pagination-controls">
             <button type="button" class="page-button" (click)="previousPage()"
-              [disabled]="loading || page.pagination.offset === 0" aria-label="Previous page">Previous</button>
+              [disabled]="loading || filtersChanged() || page.pagination.offset === 0" aria-label="Previous page">Previous</button>
             <button type="button" class="page-button" (click)="nextPage()"
-              [disabled]="loading || page.pagination.nextOffset === null" aria-label="Next page">Next</button>
+              [disabled]="loading || filtersChanged() || page.pagination.nextOffset === null" aria-label="Next page">Next</button>
           </div>
         </nav>
       }
     } @else if (page) {
-      <div class="table-wrap" [class.is-loading]="loading">
+      <div class="table-wrap" [class.is-loading]="loading" role="region" aria-label="Scrollable study results" tabindex="0">
         <table>
           <caption class="visually-hidden">PACS study search results</caption>
           <thead>
@@ -159,12 +160,12 @@
         </table>
       </div>
       <nav class="pagination" aria-label="Study results pages">
-        <span class="pagination-summary">Page starts at result {{ page.pagination.offset + 1 }} · {{ page.pagination.returned }} returned</span>
+        <span class="pagination-summary">@if (filtersChanged()) { Search again to apply changed filters. } @else { Page starts at result {{ page.pagination.offset + 1 }} · {{ page.pagination.returned }} returned. }</span>
         <div class="pagination-controls">
           <button type="button" class="page-button" (click)="previousPage()"
-            [disabled]="loading || page.pagination.offset === 0" aria-label="Previous page">Previous</button>
+            [disabled]="loading || filtersChanged() || page.pagination.offset === 0" aria-label="Previous page">Previous</button>
           <button type="button" class="page-button" (click)="nextPage()"
-            [disabled]="loading || page.pagination.nextOffset === null" aria-label="Next page">Next</button>
+            [disabled]="loading || filtersChanged() || page.pagination.nextOffset === null" aria-label="Next page">Next</button>
         </div>
       </nav>
     } @else if (loading) {

@@ -25,8 +25,10 @@ export class StudiesPage implements OnInit, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly platformId = inject(PLATFORM_ID);
   private activeRequest?: Subscription;
+  private appliedFilters: StudySearchFilters | null = null;
+  private lastRequestFilters: StudySearchFilters | null = null;
 
-  protected readonly pageSizes = [25, 50, 100, 250, 500, 1000];
+  protected readonly pageSizes = [25, 50, 100];
   protected filters: SearchForm = {
     patientId: '',
     accessionNumber: '',
@@ -40,7 +42,7 @@ export class StudiesPage implements OnInit, OnDestroy {
   protected validationErrors: Partial<Record<keyof SearchForm, string>> = {};
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) this.load(0);
+    if (isPlatformBrowser(this.platformId)) this.load(this.buildFilters(0), true);
   }
 
   ngOnDestroy(): void {
@@ -50,19 +52,34 @@ export class StudiesPage implements OnInit, OnDestroy {
   protected search(): void {
     this.validationErrors = this.validate();
     if (Object.keys(this.validationErrors).length > 0) return;
-    this.load(0);
+    this.load(this.buildFilters(0), true);
   }
 
   protected nextPage(): void {
     const nextOffset = this.page?.pagination.nextOffset;
-    if (nextOffset !== null && nextOffset !== undefined) this.load(nextOffset);
+    if (nextOffset !== null && nextOffset !== undefined && this.appliedFilters && !this.filtersChanged()) {
+      this.load({ ...this.appliedFilters, offset: nextOffset });
+    }
   }
 
   protected previousPage(): void {
     const pagination = this.page?.pagination;
-    if (pagination && pagination.offset > 0) {
-      this.load(Math.max(0, pagination.offset - pagination.limit));
+    if (pagination && pagination.offset > 0 && this.appliedFilters && !this.filtersChanged()) {
+      this.load({ ...this.appliedFilters, limit: pagination.limit, offset: Math.max(0, pagination.offset - pagination.limit) });
     }
+  }
+
+  protected retrySearch(): void {
+    if (this.lastRequestFilters) this.load({ ...this.lastRequestFilters });
+  }
+
+  protected filtersChanged(): boolean {
+    if (!this.appliedFilters) return false;
+    return this.filters.patientId.trim() !== (this.appliedFilters.patientId ?? '')
+      || this.filters.accessionNumber.trim() !== (this.appliedFilters.accessionNumber ?? '')
+      || this.filters.studyDate.trim() !== (this.appliedFilters.studyDate ?? '')
+      || this.filters.modality.trim().toUpperCase() !== (this.appliedFilters.modality ?? '')
+      || this.filters.limit !== this.appliedFilters.limit;
   }
 
   protected formatDate(value: string | null): string {
@@ -88,18 +105,14 @@ export class StudiesPage implements OnInit, OnDestroy {
     return value === null || value === '' ? '—' : String(value);
   }
 
-  private load(offset: number): void {
+  private load(filters: StudySearchFilters, applyFilters = false): void {
     this.activeRequest?.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
-    const filters: StudySearchFilters = {
-      patientId: this.filters.patientId.trim() || undefined,
-      accessionNumber: this.filters.accessionNumber.trim() || undefined,
-      studyDate: this.filters.studyDate.trim() || undefined,
-      modality: this.filters.modality.trim().toUpperCase() || undefined,
-      limit: this.filters.limit,
-      offset,
-    };
+    this.lastRequestFilters = { ...filters };
+    if (applyFilters) {
+      this.appliedFilters = { ...filters, offset: 0 };
+    }
 
     this.activeRequest = this.studiesApi.search(filters).subscribe({
       next: (page) => {
@@ -113,6 +126,17 @@ export class StudiesPage implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  private buildFilters(offset: number): StudySearchFilters {
+    return {
+      patientId: this.filters.patientId.trim() || undefined,
+      accessionNumber: this.filters.accessionNumber.trim() || undefined,
+      studyDate: this.filters.studyDate.trim() || undefined,
+      modality: this.filters.modality.trim().toUpperCase() || undefined,
+      limit: this.filters.limit,
+      offset,
+    };
   }
 
   private validate(): Partial<Record<keyof SearchForm, string>> {
