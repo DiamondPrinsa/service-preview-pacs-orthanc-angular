@@ -36,12 +36,13 @@ h2 { color: #223746; font-size: 14px; font-weight: 630; letter-spacing: -.015em;
 @keyframes pulse { 50% { opacity: .35; } }
 .table-wrap { overflow-x: auto; transition: opacity 120ms ease; }
 .table-wrap.is-loading { opacity: .55; }
-table { border-collapse: collapse; min-width: 760px; text-align: left; width: 100%; }
+table { border-collapse: collapse; min-width: 1040px; text-align: left; width: 100%; }
 th { background: #f8fafb; border-bottom: 1px solid #e4eaed; color: #71818e; font-size: 9px; font-weight: 680; letter-spacing: .06em; padding: 11px 13px; text-transform: uppercase; }
 td { border-bottom: 1px solid #edf0f2; color: #3b4f5e; font-size: 11px; line-height: 1.45; padding: 13px; vertical-align: middle; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: #fbfcfc; }
 .date-cell { color: #314957; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.patient-name-cell { max-width: 190px; overflow-wrap: anywhere; }
 .study-link { color: #236570; font-weight: 620; text-decoration: none; }
 .study-link:hover { text-decoration: underline; }
 .numeric-cell { text-align: right; white-space: nowrap; }

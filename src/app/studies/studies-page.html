@@ -119,6 +119,9 @@
           <caption class="visually-hidden">PACS study search results</caption>
           <thead>
             <tr>
+              <th scope="col">Patient name</th>
+              <th scope="col">Patient birth date</th>
+              <th scope="col">Patient sex</th>
               <th scope="col">Study date</th>
               <th scope="col">Accession number</th>
               <th scope="col">Modalities</th>
@@ -130,6 +133,9 @@
           <tbody>
             @for (study of page.items; track study.studyInstanceUid) {
               <tr>
+                <td class="patient-name-cell">{{ display(study.patientName) }}</td>
+                <td class="date-cell">{{ formatPatientBirthDate(study.patientBirthDate) }}</td>
+                <td>{{ display(study.patientSex) }}</td>
                 <td class="date-cell">
                   <a class="study-link" [routerLink]="['/studies', study.studyInstanceUid]"
                     [attr.aria-label]="'View study from ' + formatDate(study.studyDate)">

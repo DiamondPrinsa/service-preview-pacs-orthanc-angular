@@ -1,5 +1,8 @@
 export interface StudySummary {
   studyInstanceUid: string;
+  patientName: string | null;
+  patientBirthDate: string | null;
+  patientSex: string | null;
   studyDate: string | null;
   accessionNumber: string | null;
   modalitiesInStudy: string[];
