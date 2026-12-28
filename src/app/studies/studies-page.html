@@ -1,69 +1,130 @@
 <section class="page" aria-labelledby="page-title">
-  <div class="page-heading">
+  <div class="page-header">
     <div>
       <div class="breadcrumb" aria-label="Breadcrumb">
         <span>Workspace</span>
         <span class="breadcrumb-separator" aria-hidden="true">/</span>
         <span aria-current="page">Studies</span>
       </div>
-      <h1 id="page-title">Studies</h1>
+      <h1 class="page-title" id="page-title">Studies</h1>
       <p class="page-description">Search and preview imaging study summaries from the PACS service.</p>
     </div>
-    <span class="page-tag">Study preview</span>
+    <span class="page-badge">Study preview</span>
   </div>
 
-  <form class="search-panel" (ngSubmit)="search()" aria-label="Study search filters" novalidate>
+  <form class="clinical-card search-panel" (ngSubmit)="search()" aria-label="Study search filters" novalidate>
     <div class="search-panel-heading">
       <div>
-        <h2>Search studies</h2>
-        <p>Enter one or more filters. Date values use YYYYMMDD.</p>
+        <h2>Search filters</h2>
+        <p>Filter by patient, accession, date (YYYYMMDD or range), or modality.</p>
       </div>
-      <button class="search-button" type="submit" [disabled]="loading">
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-          <circle cx="8.8" cy="8.8" r="5.6" />
-          <path d="m13 13 4 4" />
-        </svg>
-        Search
-      </button>
+      <div class="search-actions">
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-secondary" (click)="resetFilters()" [disabled]="loading">
+            Reset
+          </button>
+        }
+        <button class="btn-primary search-button" type="submit" [disabled]="loading">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <circle cx="8.8" cy="8.8" r="5.6" />
+            <path d="m13 13 4 4" />
+          </svg>
+          Search
+        </button>
+      </div>
     </div>
 
     <div class="filters-grid">
       <div class="field">
         <label for="patient-id">Patient ID</label>
-        <input id="patient-id" name="patientId" type="text" maxlength="64" autocomplete="off"
-          [(ngModel)]="filters.patientId" [attr.aria-invalid]="!!validationErrors.patientId"
-          [attr.aria-describedby]="validationErrors.patientId ? 'patient-id-error' : null" />
-        @if (validationErrors.patientId) { <span class="field-error" id="patient-id-error">{{ validationErrors.patientId }}</span> }
+        <input
+          id="patient-id"
+          name="patientId"
+          type="text"
+          maxlength="64"
+          autocomplete="off"
+          placeholder="e.g. PAT-1042"
+          [(ngModel)]="filters.patientId"
+          [attr.aria-invalid]="!!validationErrors.patientId"
+          [attr.aria-describedby]="validationErrors.patientId ? 'patient-id-error' : null"
+        />
+        @if (validationErrors.patientId) {
+          <span class="field-error" id="patient-id-error">{{ validationErrors.patientId }}</span>
+        }
       </div>
+
       <div class="field">
         <label for="accession-number">Accession number</label>
-        <input id="accession-number" name="accessionNumber" type="text" maxlength="16" autocomplete="off"
-          [(ngModel)]="filters.accessionNumber" [attr.aria-invalid]="!!validationErrors.accessionNumber"
-          [attr.aria-describedby]="validationErrors.accessionNumber ? 'accession-number-error' : null" />
-        @if (validationErrors.accessionNumber) { <span class="field-error" id="accession-number-error">{{ validationErrors.accessionNumber }}</span> }
+        <input
+          id="accession-number"
+          name="accessionNumber"
+          type="text"
+          maxlength="16"
+          autocomplete="off"
+          placeholder="e.g. ACC-204"
+          [(ngModel)]="filters.accessionNumber"
+          [attr.aria-invalid]="!!validationErrors.accessionNumber"
+          [attr.aria-describedby]="validationErrors.accessionNumber ? 'accession-number-error' : null"
+        />
+        @if (validationErrors.accessionNumber) {
+          <span class="field-error" id="accession-number-error">{{ validationErrors.accessionNumber }}</span>
+        }
       </div>
+
       <div class="field">
         <label for="study-date">Study date</label>
-        <input id="study-date" name="studyDate" type="text" inputmode="numeric" placeholder="YYYYMMDD or range"
-          autocomplete="off" [(ngModel)]="filters.studyDate" [attr.aria-invalid]="!!validationErrors.studyDate"
-          [attr.aria-describedby]="validationErrors.studyDate ? 'study-date-error' : 'study-date-hint'" />
-        @if (validationErrors.studyDate) { <span class="field-error" id="study-date-error">{{ validationErrors.studyDate }}</span> }
-        @else { <span class="field-hint" id="study-date-hint">For example, 20250101-20251231</span> }
+        <input
+          id="study-date"
+          name="studyDate"
+          type="text"
+          inputmode="numeric"
+          placeholder="YYYYMMDD or range"
+          autocomplete="off"
+          [(ngModel)]="filters.studyDate"
+          [attr.aria-invalid]="!!validationErrors.studyDate"
+          [attr.aria-describedby]="validationErrors.studyDate ? 'study-date-error' : 'study-date-hint'"
+        />
+        @if (validationErrors.studyDate) {
+          <span class="field-error" id="study-date-error">{{ validationErrors.studyDate }}</span>
+        } @else {
+          <span class="field-hint" id="study-date-hint">Example: 20250101-20251231</span>
+        }
       </div>
+
       <div class="field">
         <label for="modality">Modality</label>
-        <input id="modality" name="modality" type="text" maxlength="16" placeholder="For example, CT"
-          autocomplete="off" [(ngModel)]="filters.modality" [attr.aria-invalid]="!!validationErrors.modality"
-          [attr.aria-describedby]="validationErrors.modality ? 'modality-error' : null" />
-        @if (validationErrors.modality) { <span class="field-error" id="modality-error">{{ validationErrors.modality }}</span> }
+        <input
+          id="modality"
+          name="modality"
+          type="text"
+          maxlength="16"
+          placeholder="e.g. CT, MR, CR"
+          autocomplete="off"
+          [(ngModel)]="filters.modality"
+          [attr.aria-invalid]="!!validationErrors.modality"
+          [attr.aria-describedby]="validationErrors.modality ? 'modality-error' : null"
+        />
+        @if (validationErrors.modality) {
+          <span class="field-error" id="modality-error">{{ validationErrors.modality }}</span>
+        }
       </div>
+
       <div class="field page-size-field">
         <label for="page-size">Results per page</label>
-        <select id="page-size" name="limit" [(ngModel)]="filters.limit" [attr.aria-invalid]="!!validationErrors.limit"
-          [attr.aria-describedby]="validationErrors.limit ? 'limit-error' : null">
-          @for (size of pageSizes; track size) { <option [ngValue]="size">{{ size }}</option> }
+        <select
+          id="page-size"
+          name="limit"
+          [(ngModel)]="filters.limit"
+          [attr.aria-invalid]="!!validationErrors.limit"
+          [attr.aria-describedby]="validationErrors.limit ? 'limit-error' : null"
+        >
+          @for (size of pageSizes; track size) {
+            <option [ngValue]="size">{{ size }}</option>
+          }
         </select>
-        @if (validationErrors.limit) { <span class="field-error" id="limit-error">{{ validationErrors.limit }}</span> }
+        @if (validationErrors.limit) {
+          <span class="field-error" id="limit-error">{{ validationErrors.limit }}</span>
+        }
       </div>
     </div>
   </form>
@@ -73,101 +134,188 @@
       <div>
         <h2 id="results-heading">Study results</h2>
         @if (page && !loading) {
-          <p class="results-count">{{ page.pagination.returned }} {{ page.pagination.returned === 1 ? 'study' : 'studies' }} on this page</p>
+          <p class="results-count">
+            {{ page.pagination.returned }} {{ page.pagination.returned === 1 ? 'study' : 'studies' }} on this page
+          </p>
         } @else {
           <p class="results-count">Study summaries returned by the service</p>
         }
       </div>
-      @if (loading) { <span class="loading-label"><span class="loading-indicator"></span> Loading studies</span> }
+      @if (loading) {
+        <span class="loading-label">
+          <span class="loading-indicator" aria-hidden="true"></span>
+          Loading studies…
+        </span>
+      }
     </div>
 
     @if (errorMessage) {
-      <div class="message-panel error-panel" role="alert">
-        <span class="message-icon" aria-hidden="true">!</span>
-        <div>
-          <h3>Studies could not be loaded</h3>
-          <p>{{ errorMessage }}</p>
+      <div class="state-banner state-error" role="alert">
+        <div class="state-banner-lead">
+          <span class="state-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="7.5" />
+              <path d="M10 6.5v4.5M10 13.5h.01" />
+            </svg>
+          </span>
+          <div class="state-banner-body">
+            <h3>Studies could not be loaded</h3>
+            <p>{{ errorMessage }}</p>
+          </div>
         </div>
-        <button type="button" class="retry-button" (click)="retrySearch()">Try again</button>
+        <button type="button" class="btn-retry" (click)="retrySearch()">Try again</button>
       </div>
     } @else if (!loading && page && page.items.length === 0) {
-      <div class="message-panel empty-panel" role="status">
-        <div class="empty-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none">
-            <rect x="8" y="7" width="32" height="34" rx="5" />
-            <path d="M15 16h18M15 22h18M15 28h8" />
-            <circle cx="32.5" cy="32.5" r="6.5" />
-            <path d="m37.2 37.2 4 4" />
+      <div class="state-banner state-empty empty-stack" role="status">
+        <span class="state-icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none">
+            <circle cx="9" cy="9" r="5.5" />
+            <path d="m13.2 13.2 3.3 3.3" />
           </svg>
+        </span>
+        <div class="state-banner-body">
+          <h3>No studies found</h3>
+          <p>No studies matched on this page. Try broadening your filters or checking another page.</p>
         </div>
-        <h3>No studies found</h3>
-        <p>No studies were returned on this page. Try broadening the filters or move to another page.</p>
       </div>
       @if (page.pagination.offset > 0 || page.pagination.nextOffset !== null) {
-        <nav class="pagination" aria-label="Study results pages">
-          <span class="pagination-summary">@if (filtersChanged()) { Search again to apply changed filters. } @else { No studies returned at this position. }</span>
+        <nav class="pagination-bar" aria-label="Study results pages">
+          <span class="pagination-summary">
+            @if (filtersChanged()) {
+              Search again to apply changed filters.
+            } @else {
+              No studies returned at this position.
+            }
+          </span>
           <div class="pagination-controls">
-            <button type="button" class="page-button" (click)="previousPage()"
-              [disabled]="loading || filtersChanged() || page.pagination.offset === 0" aria-label="Previous page">Previous</button>
-            <button type="button" class="page-button" (click)="nextPage()"
-              [disabled]="loading || filtersChanged() || page.pagination.nextOffset === null" aria-label="Next page">Next</button>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="previousPage()"
+              [disabled]="loading || filtersChanged() || page.pagination.offset === 0"
+              aria-label="Previous page"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="nextPage()"
+              [disabled]="loading || filtersChanged() || page.pagination.nextOffset === null"
+              aria-label="Next page"
+            >
+              Next
+            </button>
           </div>
         </nav>
       }
     } @else if (page) {
-      <div class="table-wrap" [class.is-loading]="loading" role="region" aria-label="Scrollable study results" tabindex="0">
-        <table>
+      <div class="data-table-wrap" [class.is-loading]="loading" role="region" aria-label="Study results" tabindex="0">
+        <table class="data-table studies-table">
           <caption class="visually-hidden">PACS study search results</caption>
           <thead>
             <tr>
               <th scope="col">Patient name</th>
-              <th scope="col">Patient birth date</th>
-              <th scope="col">Patient sex</th>
+              <th scope="col">Birth date</th>
+              <th scope="col">Sex</th>
               <th scope="col">Study date</th>
-              <th scope="col">Accession number</th>
+              <th scope="col">Accession</th>
               <th scope="col">Modalities</th>
               <th scope="col">Description</th>
               <th scope="col" class="numeric-cell">Series</th>
               <th scope="col" class="numeric-cell">Instances</th>
+              <th scope="col" class="action-col"><span class="visually-hidden">Open</span></th>
             </tr>
           </thead>
           <tbody>
             @for (study of page.items; track study.studyInstanceUid) {
-              <tr class="study-row" tabindex="0"
+              <tr
+                class="study-row"
+                tabindex="0"
                 [attr.aria-label]="'Open study for ' + display(study.patientName) + ', dated ' + formatDate(study.studyDate)"
                 (click)="openStudy(study.studyInstanceUid, $event)"
-                (keydown)="handleStudyRowKeydown(study.studyInstanceUid, $event)">
-                <td class="patient-name-cell">{{ display(study.patientName) }}</td>
-                <td class="date-cell">{{ formatPatientBirthDate(study.patientBirthDate) }}</td>
-                <td>{{ display(study.patientSex) }}</td>
-                <td class="date-cell">{{ formatDate(study.studyDate) }}</td>
-                <td>{{ display(study.accessionNumber) }}</td>
-                <td>
+                (keydown)="handleStudyRowKeydown(study.studyInstanceUid, $event)"
+              >
+                <td class="patient-name-cell" data-label="Patient name">
+                  <a
+                    class="study-link"
+                    [routerLink]="['/studies', study.studyInstanceUid]"
+                    [attr.aria-label]="'Open study for ' + display(study.patientName)"
+                  >
+                    {{ display(study.patientName) }}
+                  </a>
+                </td>
+                <td class="date-cell" data-label="Birth date">{{ formatPatientBirthDate(study.patientBirthDate) }}</td>
+                <td data-label="Sex">{{ display(study.patientSex) }}</td>
+                <td class="date-cell" data-label="Study date">{{ formatDate(study.studyDate) }}</td>
+                <td data-label="Accession">{{ display(study.accessionNumber) }}</td>
+                <td data-label="Modalities">
                   @if (study.modalitiesInStudy.length) {
                     <div class="modality-list">
-                      @for (modality of study.modalitiesInStudy; track modality) { <span class="modality-chip">{{ modality }}</span> }
+                      @for (modality of study.modalitiesInStudy; track modality) {
+                        <span class="modality-chip">{{ modality }}</span>
+                      }
                     </div>
-                  } @else { <span class="muted-value">—</span> }
+                  } @else {
+                    <span class="muted-value">—</span>
+                  }
                 </td>
-                <td class="description-cell">{{ display(study.studyDescription) }}</td>
-                <td class="numeric-cell">{{ display(study.numberOfSeries) }}</td>
-                <td class="numeric-cell">{{ display(study.numberOfInstances) }}</td>
+                <td class="description-cell" data-label="Description">{{ display(study.studyDescription) }}</td>
+                <td class="numeric-cell" data-label="Series">{{ display(study.numberOfSeries) }}</td>
+                <td class="numeric-cell" data-label="Instances">{{ display(study.numberOfInstances) }}</td>
+                <td class="action-cell" data-label="Action">
+                  <a
+                    class="row-open-link"
+                    [routerLink]="['/studies', study.studyInstanceUid]"
+                    [attr.aria-label]="'Inspect study ' + display(study.accessionNumber)"
+                    tabindex="-1"
+                  >
+                    Open
+                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+                      <path d="M6 3.5 10.5 8 6 12.5" />
+                    </svg>
+                  </a>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <nav class="pagination" aria-label="Study results pages">
-        <span class="pagination-summary">@if (filtersChanged()) { Search again to apply changed filters. } @else { Page starts at result {{ page.pagination.offset + 1 }} · {{ page.pagination.returned }} returned. }</span>
+
+      <nav class="pagination-bar" aria-label="Study results pages">
+        <span class="pagination-summary">
+          @if (filtersChanged()) {
+            Search again to apply changed filters.
+          } @else {
+            Page starts at result {{ page.pagination.offset + 1 }} · {{ page.pagination.returned }} returned.
+          }
+        </span>
         <div class="pagination-controls">
-          <button type="button" class="page-button" (click)="previousPage()"
-            [disabled]="loading || filtersChanged() || page.pagination.offset === 0" aria-label="Previous page">Previous</button>
-          <button type="button" class="page-button" (click)="nextPage()"
-            [disabled]="loading || filtersChanged() || page.pagination.nextOffset === null" aria-label="Next page">Next</button>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="previousPage()"
+            [disabled]="loading || filtersChanged() || page.pagination.offset === 0"
+            aria-label="Previous page"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="nextPage()"
+            [disabled]="loading || filtersChanged() || page.pagination.nextOffset === null"
+            aria-label="Next page"
+          >
+            Next
+          </button>
         </div>
       </nav>
     } @else if (loading) {
-      <div class="loading-panel" role="status">Contacting the PACS service…</div>
+      <div class="state-banner state-loading" role="status">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        Contacting the PACS service…
+      </div>
     }
   </section>
 </section>

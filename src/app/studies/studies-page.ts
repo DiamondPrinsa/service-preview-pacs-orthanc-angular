@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { StudiesApiService } from '../api/studies-api.service';
 import { StudyPage, StudySearchFilters } from '../api/study.models';
@@ -16,7 +16,7 @@ interface SearchForm {
 
 @Component({
   selector: 'app-studies-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './studies-page.html',
   styleUrl: './studies-page.css',
 })
@@ -53,6 +53,28 @@ export class StudiesPage implements OnInit, OnDestroy {
   protected search(): void {
     this.validationErrors = this.validate();
     if (Object.keys(this.validationErrors).length > 0) return;
+    this.load(this.buildFilters(0), true);
+  }
+
+  protected hasActiveFilters(): boolean {
+    return Boolean(
+      this.filters.patientId.trim()
+      || this.filters.accessionNumber.trim()
+      || this.filters.studyDate.trim()
+      || this.filters.modality.trim()
+      || this.filters.limit !== 50,
+    );
+  }
+
+  protected resetFilters(): void {
+    this.filters = {
+      patientId: '',
+      accessionNumber: '',
+      studyDate: '',
+      modality: '',
+      limit: 50,
+    };
+    this.validationErrors = {};
     this.load(this.buildFilters(0), true);
   }
 
