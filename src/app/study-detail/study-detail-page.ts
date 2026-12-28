@@ -149,6 +149,12 @@ export class StudyDetailPage implements OnInit, OnDestroy {
     if (seriesInstanceUid) this.loadInstances(0);
   }
 
+  protected handleSeriesRowKeydown(seriesInstanceUid: string, event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.selectSeries(seriesInstanceUid);
+  }
+
   protected selectInstance(uid: string): void {
     if (!uid || !this.isValidUid(uid) || !this.instancesPage?.items.some((item) => item.sopInstanceUid === uid)) {
       this.selectedInstanceUid = '';
