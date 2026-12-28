@@ -1,8 +1,143 @@
-import { Component } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { StudiesApiService } from '../api/studies-api.service';
+import { StudyPage, StudySearchFilters } from '../api/study.models';
+
+interface SearchForm {
+  patientId: string;
+  accessionNumber: string;
+  studyDate: string;
+  modality: string;
+  limit: number;
+}
 
 @Component({
   selector: 'app-studies-page',
+  imports: [FormsModule],
   templateUrl: './studies-page.html',
   styleUrl: './studies-page.css',
 })
-export class StudiesPage {}
+export class StudiesPage implements OnInit, OnDestroy {
+  private readonly studiesApi = inject(StudiesApiService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private activeRequest?: Subscription;
+
+  protected readonly pageSizes = [25, 50, 100, 250, 500, 1000];
+  protected filters: SearchForm = {
+    patientId: '',
+    accessionNumber: '',
+    studyDate: '',
+    modality: '',
+    limit: 50,
+  };
+  protected page: StudyPage | null = null;
+  protected loading = false;
+  protected errorMessage = '';
+  protected validationErrors: Partial<Record<keyof SearchForm, string>> = {};
+
+  ngOnInit(): void {
+    if (isPlatformBrowser(this.platformId)) this.load(0);
+  }
+
+  ngOnDestroy(): void {
+    this.activeRequest?.unsubscribe();
+  }
+
+  protected search(): void {
+    this.validationErrors = this.validate();
+    if (Object.keys(this.validationErrors).length > 0) return;
+    this.load(0);
+  }
+
+  protected nextPage(): void {
+    const nextOffset = this.page?.pagination.nextOffset;
+    if (nextOffset !== null && nextOffset !== undefined) this.load(nextOffset);
+  }
+
+  protected previousPage(): void {
+    const pagination = this.page?.pagination;
+    if (pagination && pagination.offset > 0) {
+      this.load(Math.max(0, pagination.offset - pagination.limit));
+    }
+  }
+
+  protected formatDate(value: string | null): string {
+    if (!value) return '—';
+    const match = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
+    return match ? `${match[1]}-${match[2]}-${match[3]}` : value;
+  }
+
+  protected display(value: string | number | null): string {
+    return value === null || value === '' ? '—' : String(value);
+  }
+
+  private load(offset: number): void {
+    this.activeRequest?.unsubscribe();
+    this.loading = true;
+    this.errorMessage = '';
+    const filters: StudySearchFilters = {
+      patientId: this.filters.patientId.trim() || undefined,
+      accessionNumber: this.filters.accessionNumber.trim() || undefined,
+      studyDate: this.filters.studyDate.trim() || undefined,
+      modality: this.filters.modality.trim().toUpperCase() || undefined,
+      limit: this.filters.limit,
+      offset,
+    };
+
+    this.activeRequest = this.studiesApi.search(filters).subscribe({
+      next: (page) => {
+        this.page = page;
+        this.loading = false;
+      },
+      error: (error: Error) => {
+        this.errorMessage = error.message;
+        this.loading = false;
+      },
+    });
+  }
+
+  private validate(): Partial<Record<keyof SearchForm, string>> {
+    const errors: Partial<Record<keyof SearchForm, string>> = {};
+    const patientId = this.filters.patientId.trim();
+    const accessionNumber = this.filters.accessionNumber.trim();
+    const studyDate = this.filters.studyDate.trim();
+    const modality = this.filters.modality.trim();
+
+    if (patientId.length > 64 || !this.isPrintable(patientId)) {
+      errors.patientId = 'Use up to 64 printable characters.';
+    }
+    if (accessionNumber.length > 16 || !this.isPrintable(accessionNumber)) {
+      errors.accessionNumber = 'Use up to 16 printable characters.';
+    }
+    if (studyDate && !this.isValidStudyDate(studyDate)) {
+      errors.studyDate = 'Enter a valid date as YYYYMMDD or an inclusive YYYYMMDD-YYYYMMDD range.';
+    }
+    if (modality && !/^[A-Za-z0-9]{1,16}$/.test(modality)) {
+      errors.modality = 'Use 1–16 letters or numbers.';
+    }
+    if (!Number.isInteger(this.filters.limit) || this.filters.limit < 1 || this.filters.limit > 1000) {
+      errors.limit = 'Choose a page size from 1 to 1000.';
+    }
+    return errors;
+  }
+
+  private isPrintable(value: string): boolean {
+    return /^[\x20-\x7E]*$/.test(value);
+  }
+
+  private isValidStudyDate(value: string): boolean {
+    const match = /^(\d{8})(?:-(\d{8}))?$/.exec(value);
+    if (!match || !this.isRealDate(match[1])) return false;
+    return !match[2] || (this.isRealDate(match[2]) && match[1] <= match[2]);
+  }
+
+  private isRealDate(value: string): boolean {
+    const year = Number(value.slice(0, 4));
+    const month = Number(value.slice(4, 6));
+    const day = Number(value.slice(6, 8));
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  }
+}

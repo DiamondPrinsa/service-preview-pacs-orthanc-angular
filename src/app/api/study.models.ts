@@ -1,0 +1,41 @@
+export interface StudySummary {
+  studyInstanceUid: string;
+  studyDate: string | null;
+  accessionNumber: string | null;
+  modalitiesInStudy: string[];
+  studyDescription: string | null;
+  numberOfSeries: number | null;
+  numberOfInstances: number | null;
+}
+
+export interface Pagination {
+  limit: number;
+  offset: number;
+  returned: number;
+  nextOffset: number | null;
+}
+
+export interface StudyPage {
+  items: StudySummary[];
+  pagination: Pagination;
+}
+
+export interface StudySearchFilters {
+  patientId?: string;
+  accessionNumber?: string;
+  studyDate?: string;
+  modality?: string;
+  limit: number;
+  offset: number;
+}
+
+export interface ApiErrorEnvelope {
+  error: {
+    code: string;
+    message: string;
+    details?: {
+      reason?: string;
+      request_id?: string;
+    } | null;
+  };
+}
