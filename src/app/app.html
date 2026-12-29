@@ -1,3 +1,4 @@
+@if (auth.username()) {
 <div class="app-shell">
   <header class="topbar">
     <div class="topbar-left">
@@ -39,6 +40,7 @@
         <span class="status-dot" aria-hidden="true"></span>
         <span class="topbar-note-text">Preview environment</span>
       </div>
+      <button type="button" class="btn-secondary signout-button" (click)="signOut()">Keluar</button>
     </div>
   </header>
 
@@ -119,3 +121,6 @@
     </main>
   </div>
 </div>
+} @else {
+  <router-outlet />
+}

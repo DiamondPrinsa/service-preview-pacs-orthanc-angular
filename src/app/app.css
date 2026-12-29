@@ -31,6 +31,8 @@
   min-width: 0;
 }
 
+.signout-button { min-height: 30px; }
+
 .mobile-nav-toggle {
   align-items: center;
   background: transparent;

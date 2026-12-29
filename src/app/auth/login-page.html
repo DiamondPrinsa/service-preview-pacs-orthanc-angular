@@ -1,0 +1,19 @@
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="login-brand-mark" aria-hidden="true">+</div>
+    <p class="login-eyebrow">PACS Study Preview</p>
+    <h1 id="login-title">Masuk ke workspace</h1>
+    <p class="login-description">Gunakan akun PACS rumah sakit untuk melanjutkan.</p>
+    <form (ngSubmit)="submit()" #loginForm="ngForm">
+      <label for="username">Username</label>
+      <input id="username" name="username" [(ngModel)]="username" autocomplete="username" required autofocus />
+      <label for="password">Password</label>
+      <input id="password" name="password" [(ngModel)]="password" type="password" autocomplete="current-password" required />
+      @if (error()) { <p class="login-error" role="alert">{{ error() }}</p> }
+      <button class="btn-primary login-submit" type="submit" [disabled]="loginForm.invalid || busy()">
+        {{ busy() ? 'Memeriksa…' : 'Masuk' }}
+      </button>
+    </form>
+    <p class="login-notice">Akses dibatasi untuk jaringan internal rumah sakit.</p>
+  </section>
+</main>
