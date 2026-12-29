@@ -1,14 +1,21 @@
 services:
-  angular:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
+  pacs-api:
+    image: service-pacs-orthanc-rust:1.0
+    env_file:
+      - ../service-pacs-orthanc-rust/.env
+    environment:
+      API_BIND_ADDR: 0.0.0.0:8080
+      ALLOWED_CORS_ORIGINS: ${FRONTEND_ORIGIN:-http://localhost:4000}
     ports:
-      - "${ANGULAR_PORT:-4000}:4000"
+      - "8080:8080"
+    restart: unless-stopped
+
+  angular:
+    image: service-preview-pacs-orthanc-angular:1.0
+    ports:
+      - "4000:4000"
     environment:
       SSR_HOST: 0.0.0.0
       SSR_PORT: 4000
-      SSR_ALLOWED_HOSTS: ${SSR_ALLOWED_HOSTS:-localhost:${ANGULAR_PORT:-4000},127.0.0.1:${ANGULAR_PORT:-4000}}
+      SSR_ALLOWED_HOSTS: ${SSR_ALLOWED_HOSTS:-localhost:4000,127.0.0.1:4000}
     restart: unless-stopped
