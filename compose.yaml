@@ -1,0 +1,14 @@
+services:
+  angular:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${ANGULAR_PORT:-4000}:4000"
+    environment:
+      SSR_HOST: 0.0.0.0
+      SSR_PORT: 4000
+      SSR_ALLOWED_HOSTS: ${SSR_ALLOWED_HOSTS:-localhost:${ANGULAR_PORT:-4000},127.0.0.1:${ANGULAR_PORT:-4000}}
+    restart: unless-stopped
