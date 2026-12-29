@@ -32,6 +32,16 @@ npm run serve:ssr:service-preview-pacs-orthanc-angular
 
 The production SSR process listens on `SSR_HOST:SSR_PORT`. `npm run watch` runs an Angular development build in watch mode. `.env` is ignored by Git; `.env.example` contains only safe local defaults.
 
+### Docker
+
+Build and start the production SSR container:
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost:4000/studies`. Docker Compose reads `API_BASE_URL` from `.env` at build time; set it to the Rust API origin reachable from the user's browser. Set `ANGULAR_PORT` to change the published port, and update `SSR_ALLOWED_HOSTS` if the app is opened through another hostname.
+
 The `/studies` route uses request-time SSR. Its study data request starts in the browser after hydration, so SSR does not fetch the Angular dev server or call the Rust API. Angular SSR reports `AbortError` when the incoming page request is canceled before rendering finishes, such as when a browser disconnects or navigates away mid-response; normal direct loads and refreshes complete without that error.
 
 ## Rust API
