@@ -40,13 +40,13 @@ Build the images separately. From the Rust project folder:
 docker build -t service-pacs-orthanc-rust:1.0 .
 ```
 
-From this Angular project folder, build Angular with the API URL reachable by the browser:
+Set `API_BASE_URL` in this Angular project's `.env` to the Rust API URL reachable by the browser, then build Angular from this project folder:
 
 ```powershell
-docker build -t service-preview-pacs-orthanc-angular:1.0 --build-arg API_BASE_URL="http://localhost:8080" .
+docker build -t service-preview-pacs-orthanc-angular:1.0 .
 ```
 
-The Compose file only starts the two prebuilt images. It reads Rust settings from `../service-pacs-orthanc-rust/.env`:
+The Angular Docker build reads `.env` through the existing npm build script. That file is included in the build stage, so keep it limited to public frontend settings such as `API_BASE_URL`, `FRONTEND_ORIGIN`, and `SSR_ALLOWED_HOSTS`; do not put credentials there. The Compose file only starts the two prebuilt images. It reads Rust settings from `../service-pacs-orthanc-rust/.env`:
 
 ```powershell
 docker compose up
