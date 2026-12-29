@@ -17,7 +17,6 @@ Open `http://localhost:4200/studies`. `npm start` loads `.env`, writes the publi
 | `ANGULAR_HOST` | Local development | Host for `npm start` (default `localhost`). |
 | `ANGULAR_PORT` | Local development | Port for `npm start` (default `4200`). |
 | `API_BASE_URL` | Browser bundle | Rust API origin, for example `http://127.0.0.1:8080`. This is public client configuration and is embedded at build time. Do not put credentials, tokens, or secrets in it. |
-| `PACS_DEV_AUTH_TOKEN` | Browser bundle | Optional local development bearer token. It is sent to Rust and visible in the browser bundle; use only with the Rust loopback development authorizer. Never use it in production. |
 | `SSR_HOST` | SSR runtime | Bind address for the standalone Node SSR server (default `127.0.0.1`). Server-only; never bundled. |
 | `SSR_PORT` | SSR runtime | Port for the standalone Node SSR server (default `4000`). Server-only; never bundled. `PORT` is used as a deployment fallback if `SSR_PORT` is unset. |
 | `SSR_ALLOWED_HOSTS` | SSR runtime | Comma-separated incoming host and port allowlist for Angular SSR (default is the configured bind host and `localhost` on the SSR port). Server-only; never bundled. |
@@ -41,7 +40,7 @@ The frontend calls `${API_BASE_URL}/api/v1/studies` with the supported study sea
 
 To run the local frontend against the Rust service, set `API_BASE_URL=http://127.0.0.1:8080` in the Angular `.env`. On the Rust service, set `ALLOWED_CORS_ORIGINS=http://localhost:4200` for the default Angular dev origin. CORS origins must match the browser origin exactly, including host and port; use `http://127.0.0.1:4200` instead if Angular is opened on that host. The Rust service also needs valid server-side `ORTHANC_DICOMWEB_BASE_URL`, `ORTHANC_USERNAME`, and `ORTHANC_PASSWORD` values for PACS requests. Keep those credentials in Rust service configuration, never in Angular `.env`.
 
-For local development only, Angular can send `PACS_DEV_AUTH_TOKEN` as a bearer token. Rust accepts it only when `APP_ENV=development`, it binds to a loopback address, and `PACS_DEV_AUTH_ALLOW_ALL_STUDIES=true` is explicitly set. The token is included in browser JavaScript, so this is a local mock identity and broad development policy, not production authentication. Without this explicit Rust configuration, `DenyAllAuthorizer` remains active and rejects PACS requests with HTTP 403. Production still requires trusted identity middleware and an approved resource authorizer.
+Users sign in through the Angular login page. Rust verifies the shared local account and stores an eight-hour session in an `HttpOnly` cookie; Angular sends that cookie with PACS requests and never embeds the account password or a reusable token in its browser bundle. Configure the local account only in the Rust service environment. The shared account grants every signed-in user read access to all studies and cannot provide per-user audit attribution.
 
 ## Tests
 
