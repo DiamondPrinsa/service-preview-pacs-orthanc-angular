@@ -32,15 +32,27 @@ npm run serve:ssr:service-preview-pacs-orthanc-angular
 
 The production SSR process listens on `SSR_HOST:SSR_PORT`. `npm run watch` runs an Angular development build in watch mode. `.env` is ignored by Git; `.env.example` contains only safe local defaults.
 
-### Docker
+### Docker Compose
 
-Build and start the production SSR container:
+Build the images separately. From the Rust project folder:
 
 ```powershell
-docker compose up --build
+docker build -t service-pacs-orthanc-rust:1.0 .
 ```
 
-Open `http://localhost:4000/studies`. Docker Compose reads `API_BASE_URL` from `.env` at build time; set it to the Rust API origin reachable from the user's browser. Set `ANGULAR_PORT` to change the published port, and update `SSR_ALLOWED_HOSTS` if the app is opened through another hostname.
+From this Angular project folder, build Angular with the API URL reachable by the browser:
+
+```powershell
+docker build -t service-preview-pacs-orthanc-angular:1.0 --build-arg API_BASE_URL="http://localhost:8080" .
+```
+
+The Compose file only starts the two prebuilt images. It reads Rust settings from `../service-pacs-orthanc-rust/.env`:
+
+```powershell
+docker compose up
+```
+
+Angular is available at `http://localhost:4000/studies`, and the Rust API is published at `http://localhost:8080`. Compose overrides the Rust CORS origin to `http://localhost:4000` by default. Set `FRONTEND_ORIGIN` in the Angular `.env` if you use another browser origin. If the host name changes, also set `SSR_ALLOWED_HOSTS` to the incoming host and port. Compose does not build images; rebuild Angular when its baked-in `API_BASE_URL` changes.
 
 The `/studies` route uses request-time SSR. Its study data request starts in the browser after hydration, so SSR does not fetch the Angular dev server or call the Rust API. Angular SSR reports `AbortError` when the incoming page request is canceled before rendering finishes, such as when a browser disconnects or navigates away mid-response; normal direct loads and refreshes complete without that error.
 
