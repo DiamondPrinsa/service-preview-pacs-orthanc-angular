@@ -7,9 +7,6 @@ RUN npm ci
 
 COPY . .
 
-ARG API_BASE_URL=http://localhost:8080
-ENV API_BASE_URL=${API_BASE_URL}
-
 RUN npm run build
 
 FROM node:24.24.0 AS runtime
