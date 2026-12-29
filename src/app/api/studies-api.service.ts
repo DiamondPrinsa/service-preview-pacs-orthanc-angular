@@ -1,7 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, from, map, Observable, throwError } from 'rxjs';
-import { API_BASE_URL, API_DEV_AUTH_TOKEN } from './api.config';
+import { API_BASE_URL } from './api.config';
 import { ApiErrorEnvelope, InstanceMetadata, InstancePage, SeriesPage, StudyPage, StudySearchFilters, StudySummary } from './study.models';
 
 export class ApiRequestError extends Error {
@@ -15,7 +15,6 @@ export class ApiRequestError extends Error {
 export class StudiesApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
-  private readonly devAuthToken = inject(API_DEV_AUTH_TOKEN);
 
   search(filters: StudySearchFilters): Observable<StudyPage> {
     let params = new HttpParams()
@@ -28,14 +27,14 @@ export class StudiesApiService {
     if (filters.modality) params = params.set('modality', filters.modality);
 
     return this.http
-      .get<StudyPage>(`${this.baseUrl}/api/v1/studies`, { params, headers: this.authHeaders() })
+      .get<StudyPage>(`${this.baseUrl}/api/v1/studies`, { params, withCredentials: true })
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 
   getStudy(studyInstanceUid: string): Observable<StudySummary> {
     const uid = encodeURIComponent(studyInstanceUid);
     return this.http
-      .get<StudySummary>(`${this.baseUrl}/api/v1/studies/${uid}`, { headers: this.authHeaders() })
+      .get<StudySummary>(`${this.baseUrl}/api/v1/studies/${uid}`, { withCredentials: true })
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 
@@ -43,7 +42,7 @@ export class StudiesApiService {
     const uid = encodeURIComponent(studyInstanceUid);
     const params = new HttpParams().set('limit', limit).set('offset', offset);
     return this.http
-      .get<SeriesPage>(`${this.baseUrl}/api/v1/studies/${uid}/series`, { params, headers: this.authHeaders() })
+      .get<SeriesPage>(`${this.baseUrl}/api/v1/studies/${uid}/series`, { params, withCredentials: true })
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 
@@ -53,7 +52,7 @@ export class StudiesApiService {
     const params = new HttpParams().set('limit', limit).set('offset', offset);
     return this.http.get<InstancePage>(
       `${this.baseUrl}/api/v1/studies/${studyUid}/series/${seriesUid}/instances`,
-      { params, headers: this.authHeaders() },
+      { params, withCredentials: true },
     ).pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 
@@ -64,7 +63,7 @@ export class StudiesApiService {
   ): Observable<InstanceMetadata> {
     const path = this.instancePath(studyInstanceUid, seriesInstanceUid, sopInstanceUid);
     return this.http
-      .get<InstanceMetadata>(`${path}/metadata`, { headers: this.authHeaders() })
+      .get<InstanceMetadata>(`${path}/metadata`, { withCredentials: true })
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.toMessage(error))));
   }
 
@@ -75,7 +74,7 @@ export class StudiesApiService {
   ): Observable<HttpResponse<Blob>> {
     const path = this.instancePath(studyInstanceUid, seriesInstanceUid, sopInstanceUid);
     return this.http.get(`${path}/content`, {
-      observe: 'response', responseType: 'blob', headers: this.authHeaders(),
+      observe: 'response', responseType: 'blob', withCredentials: true,
     }).pipe(
       catchError((error: HttpErrorResponse) => {
         if (error.error instanceof Blob) {
@@ -124,7 +123,4 @@ export class StudiesApiService {
       + `/series/${encodeURIComponent(seriesInstanceUid)}/instances/${encodeURIComponent(sopInstanceUid)}`;
   }
 
-  private authHeaders(): HttpHeaders {
-    return this.devAuthToken ? new HttpHeaders().set('Authorization', `Bearer ${this.devAuthToken}`) : new HttpHeaders();
-  }
 }
